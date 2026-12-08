@@ -741,6 +741,17 @@
           <label for="dyn-desc-bem" class="field-label">${isVeic ? 'Descrição Completa do Veículo' : 'Descrição Detalhada do Bem'}</label>
           <textarea id="dyn-desc-bem" class="textarea textarea-sm" rows="3" placeholder="${isVeic ? 'Marca, modelo, ano fab./mod., Renavam, chassi, cor, placa, categoria, DUT, km, estado...' : 'Descreva marca, modelo, série, estado de conservação...'}">${utils.escapeHtml(isVeic ? (dyn.descricaoVeiculo || '') : (dyn.descricaoBem || ''))}</textarea>
         </div>
+        ${
+          isVeic
+            ? `<div class="field-group">
+                 <span class="field-label">Estado do Veículo</span>
+                 <div class="segmented">
+                   <button type="button" class="segmented-btn ${dyn.estadoVeiculo !== 'inoperante' ? 'is-active' : ''}" data-estado-veic="funcionamento">Em funcionamento</button>
+                   <button type="button" class="segmented-btn ${dyn.estadoVeiculo === 'inoperante' ? 'is-active' : ''}" data-estado-veic="inoperante">Inoperante</button>
+                 </div>
+               </div>`
+            : ''
+        }
         <div class="field-group">
           <label for="dyn-valor-bem" class="field-label">Valor de Avaliação (R$)</label>
           <input id="dyn-valor-bem" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorBem || '')}" />
@@ -1074,6 +1085,14 @@
     elDynamicContainer.querySelectorAll('[data-recibo]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.dynamic.assinouRecibo = btn.dataset.recibo;
+        saveDraftState();
+        renderDynamicFields();
+      });
+    });
+
+    elDynamicContainer.querySelectorAll('[data-estado-veic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dynamic.estadoVeiculo = btn.dataset.estadoVeic;
         saveDraftState();
         renderDynamicFields();
       });

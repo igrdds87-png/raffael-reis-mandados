@@ -19,9 +19,9 @@
     }
 
     const natureza = state.natureza === 'PJ' ? 'PJ' : 'PF';
-    const mandadoId = (state.mandadoId || '').trim() || '[ID_MANDADO]';
-    const nome = (state.nome || '').trim() || '[NOME]';
-    const endereco = (state.endereco || '').trim() || '[ENDERECO]';
+    const mandadoId = utils.trimTrailingDots(state.mandadoId) || '[ID_MANDADO]';
+    const nome = utils.trimTrailingDots(state.nome) || '[NOME]';
+    const endereco = utils.trimTrailingDots(state.endereco) || '[ENDERECO]';
     const subtipo = VERBOS_MAP[state.subtipoAto] ? state.subtipoAto : 'Notificação';
     const verbos = VERBOS_MAP[subtipo];
 
@@ -61,18 +61,18 @@
     // 1) Título centralizado em negrito
     blocks.push({ type: 'title', text: `**${modelo.docTitle || 'CERTIDÃO'}**` });
 
-    // 2) Corpo oficial vindo do módulo
+    // 2) Corpo oficial vindo do módulo (remove pontos finais duplicados)
     const bodyParagraphs = modelo.buildBody(ctx) || [];
     bodyParagraphs.forEach((p) => {
       if (p && p.trim()) {
-        blocks.push({ type: 'body', text: p.trim() });
+        blocks.push({ type: 'body', text: p.trim().replace(/\.{2,}/g, '.') });
       }
     });
 
     // 3) Observações adicionais (se informadas)
-    const obs = (state.observacoes || '').trim();
+    const obs = utils.trimTrailingDots(state.observacoes);
     if (obs) {
-      blocks.push({ type: 'body', text: `**Observações adicionais:** ${obs}` });
+      blocks.push({ type: 'body', text: `**Observações adicionais:** ${obs}.` });
     }
 
     const htmlParts = blocks.map((b) => {

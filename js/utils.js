@@ -360,6 +360,10 @@
     return String(text || '').replace(/\*\*(.+?)\*\*/g, '$1');
   }
 
+  function trimTrailingDots(str) {
+    return String(str || '').trim().replace(/\.+$/, '');
+  }
+
   global.OficialUtils = {
     onlyDigits,
     maskCPF,
@@ -382,6 +386,7 @@
     extractFromPJe,
     escapeHtml,
     markdownBoldToHtml,
-    stripMarkdownBold
+    stripMarkdownBold,
+    trimTrailingDots
   };
 })(window);

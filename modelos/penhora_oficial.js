@@ -27,11 +27,11 @@
       docTitle: 'CERTIDÃO',
       fields: ['pen_movel'],
       buildBody(ctx) {
-        const atend = (ctx.dyn.atendente || '').trim() || '[ATENDENTE]';
-        const adv = (ctx.dyn.advogadoInd || '').trim();
-        const bem = (ctx.dyn.descricaoBem || '').trim() || '[DESCRICAO_BEM]';
+        const atend = ctx.utils.trimTrailingDots(ctx.dyn.atendente) || '[ATENDENTE]';
+        const adv = ctx.utils.trimTrailingDots(ctx.dyn.advogadoInd);
+        const bem = ctx.utils.trimTrailingDots(ctx.dyn.descricaoBem) || '[DESCRICAO_BEM]';
         const val = formatValor(ctx, ctx.dyn.valorBem);
-        const dep = (ctx.dyn.depositarioNome || '').trim() || '[DEPOSITARIO]';
+        const dep = ctx.utils.trimTrailingDots(ctx.dyn.depositarioNome) || '[DEPOSITARIO]';
         const cpf = (ctx.dyn.depositarioCpf || '').trim() || '[CPF_DEP]';
         const rg = (ctx.dyn.depositarioRg || '').trim() || '[RG_DEP]';
         const cargoDep = (ctx.dyn.depositarioCargo || '').trim();
@@ -56,16 +56,21 @@
       docTitle: 'CERTIDÃO',
       fields: ['pen_veiculo'],
       buildBody(ctx) {
-        const atend = (ctx.dyn.atendente || '').trim() || '[ATENDENTE]';
-        const desc = (ctx.dyn.descricaoVeiculo || '').trim() || '[DESCRICAO_VEICULO]';
+        const atend = ctx.utils.trimTrailingDots(ctx.dyn.atendente) || '[ATENDENTE]';
+        const desc = ctx.utils.trimTrailingDots(ctx.dyn.descricaoVeiculo) || '[DESCRICAO_VEICULO]';
         const val = formatValor(ctx, ctx.dyn.valorBem);
-        const dep = (ctx.dyn.depositarioNome || '').trim() || '[DEPOSITARIO]';
+        const dep = ctx.utils.trimTrailingDots(ctx.dyn.depositarioNome) || '[DEPOSITARIO]';
         const cpf = (ctx.dyn.depositarioCpf || '').trim() || '[CPF_DEP]';
         const rg = (ctx.dyn.depositarioRg || '').trim() || '[RG_DEP]';
+        const estadoVeic = ctx.dyn.estadoVeiculo === 'inoperante' ? 'inoperante' : 'funcionamento';
+        const justificativa =
+          estadoVeic === 'inoperante'
+            ? 'uma vez que ele encontra-se inoperante e sua remoção demandaria custos elevados e desnecessários ao erário, em razão do transporte especializado que seria exigido'
+            : 'uma vez que a remoção demandaria custos elevados e desnecessários ao erário, em razão do transporte especializado que seria exigido';
 
         return [
           `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, fui atendido por ${atend}, o(a) qual tomou ciência acerca da presente ordem de penhora. Desta feita, **PENHOREI** o veículo assim descrito: ${desc}. **AVALIAÇÃO** - Considerando o preço médio praticado no mercado, avalio o veículo em ${val}.`,
-          `No ato, nomeei como **DEPOSITÁRIO FIEL** ${dep}, CPF nº ${cpf}, RG nº ${rg}, o(a) qual recebeu cópia do mandado e do auto de penhora, bem como ficou ciente acerca do prazo para embargos. Deixei de remover o veículo para o depósito judicial, uma vez que ele encontra-se inoperante/demandaria custos elevados e desnecessários ao erário, revelando-se mais conveniente que o bem permaneça sob a guarda do(a) depositário(a) fiel para sua preservação.`,
+          `No ato, nomeei como **DEPOSITÁRIO FIEL** ${dep}, CPF nº ${cpf}, RG nº ${rg}, o(a) qual recebeu cópia do mandado e do auto de penhora, bem como ficou ciente acerca do prazo para embargos. Deixei de remover o veículo para o depósito judicial, ${justificativa}, revelando-se mais conveniente que o bem permaneça sob a guarda do(a) depositário(a) fiel para sua preservação.`,
           `Seguem, em anexo, registro fotográfico e cópias do recibo e do auto de penhora. Devolvo o mandado devidamente cumprido.`
         ];
       }
