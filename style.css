@@ -920,6 +920,14 @@ textarea {
   border-radius: 10px;
 }
 
+.segmented.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.segmented.segmented-2x2 {
+  grid-template-columns: 1fr 1fr;
+}
+
 .segmented-btn {
   appearance: none;
   border: 1px solid transparent;

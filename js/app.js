@@ -707,7 +707,7 @@
       sections.push(`
         <div class="field-group">
           <label for="dyn-datas-tent" class="field-label">Datas / Horários das Tentativas</label>
-          <input id="dyn-datas-tent" type="text" class="input" placeholder="Ex.: 10 e 11.11.2026" value="${utils.escapeHtml(dyn.datasTentativas || '')}" />
+          <input id="dyn-datas-tent" type="text" class="input" placeholder="Ex.: 10 e 11/11/2026" value="${utils.escapeHtml(dyn.datasTentativas || '')}" />
         </div>`);
     }
 
@@ -785,7 +785,7 @@
         <div class="field-row">
           <div class="field-group">
             <label for="dyn-datas-ant" class="field-label">Datas Anteriores Fechadas</label>
-            <input id="dyn-datas-ant" type="text" class="input" placeholder="Ex.: 01 e 02.12.2026" value="${utils.escapeHtml(dyn.datasAnteriores || '')}" />
+            <input id="dyn-datas-ant" type="text" class="input" placeholder="Ex.: 01 e 02/12/2026" value="${utils.escapeHtml(dyn.datasAnteriores || '')}" />
           </div>
           <div class="field-group">
             <label for="dyn-of-acomp" class="field-label">Oficial Acompanhante</label>
@@ -819,7 +819,7 @@
         <div class="field-row">
           <div class="field-group">
             <label for="dyn-datas-ant" class="field-label">Datas Fechadas Anteriores</label>
-            <input id="dyn-datas-ant" type="text" class="input" placeholder="Ex.: 01 e 02.12.2026" value="${utils.escapeHtml(dyn.datasAnteriores || '')}" />
+            <input id="dyn-datas-ant" type="text" class="input" placeholder="Ex.: 01 e 02/12/2026" value="${utils.escapeHtml(dyn.datasAnteriores || '')}" />
           </div>
           <div class="field-group">
             <label for="dyn-data-mor" class="field-label">Data Encontro c/ Morador</label>
