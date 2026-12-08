@@ -792,9 +792,23 @@ textarea {
   display: none;
 }
 
+.funnel-block.is-hidden {
+  display: none;
+}
+
 .segmented-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.segmented-2x2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 4px;
   background: var(--surface);

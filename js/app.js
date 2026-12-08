@@ -205,10 +205,11 @@
 
   function createEmptyDraft() {
     return {
-      atoCategoria: 'notificacao',
+      atoCategoria: 'comunicacao',
       subtipoAto: 'Notificação',
+      penhoraCat: 'moveis',
       resultado: 'positivo',
-      modeloId: 'notif_pos_pf_pessoal',
+      modeloId: 'com_pos_pessoal_pf',
       mandadoId: '',
       natureza: 'PF',
       nome: '',
@@ -216,7 +217,7 @@
       dataISO: utils.getTodayISO(),
       horaHHMM: utils.getNowTimeHHMM(),
       observacoes: '',
-      dynamic: {},
+      dynamic: { assinouRecibo: 'sim', objetoModo: 'audiencia' },
       editorHtml: ''
     };
   }
@@ -399,8 +400,11 @@
   const elTopbarRole = document.getElementById('topbar-oficial-role');
 
   const elAtoBtns = document.querySelectorAll('.choice-btn[data-ato]');
-  const elSubtipoWrap = document.getElementById('subtipo-ato-wrap');
+  const elSubtipoComWrap = document.getElementById('subtipo-comunicacao-wrap');
   const elSubtipoBtns = document.querySelectorAll('.segmented-btn[data-subtipo]');
+  const elSubtipoPenWrap = document.getElementById('subtipo-penhora-wrap');
+  const elPenCatBtns = document.querySelectorAll('.segmented-btn[data-penhora-cat]');
+  const elBlockResultado = document.getElementById('block-resultado');
   const elResultadoBtns = document.querySelectorAll('.choice-btn[data-resultado]');
   const elLabelNivel3 = document.getElementById('label-nivel3');
 
@@ -444,28 +448,61 @@
   }
 
   /* ========================================================================
-     FUNIL PROGRESSIVO (NÍVEIS 1, 2 E 3)
+     FUNIL PROGRESSIVO (4 GRUPOS REAIS)
      ======================================================================== */
-  function getTargetCategoria() {
-    if (state.atoCategoria === 'penhora') {
-      return state.resultado === 'negativo' ? 'penhora_negativa' : 'penhora_positiva';
+  function getFilteredModelos() {
+    const all = modelosApi.getAll();
+    if (state.atoCategoria === 'devolucao') {
+      return all.filter((m) => m.grupo === 'devolucao');
     }
-    return state.resultado === 'negativo' ? 'notificacao_negativa' : 'notificacao_positiva';
+    if (state.atoCategoria === 'penhora') {
+      if (state.penhoraCat === 'geral_negativa') {
+        return all.filter((m) => m.grupo === 'penhora' && m.subgrupo === 'geral_negativa');
+      }
+      if (state.penhoraCat === 'moveis') {
+        return all.filter((m) => m.grupo === 'penhora' && m.subgrupo === 'moveis');
+      }
+      return all.filter(
+        (m) => m.grupo === 'penhora' && m.subgrupo === state.penhoraCat && m.resultado === state.resultado
+      );
+    }
+    return all.filter((m) => m.grupo === state.atoCategoria && m.resultado === state.resultado);
   }
 
   function applyFunnelUI() {
+    if (!['comunicacao', 'penhora', 'diligencia', 'devolucao'].includes(state.atoCategoria)) {
+      state.atoCategoria = 'comunicacao';
+    }
+    if (!['moveis', 'imoveis', 'creditos', 'geral_negativa'].includes(state.penhoraCat)) {
+      state.penhoraCat = 'moveis';
+    }
+
     elAtoBtns.forEach((btn) => {
       const active = btn.dataset.ato === state.atoCategoria;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
-    elSubtipoWrap.classList.toggle('is-hidden', state.atoCategoria !== 'notificacao');
+    elSubtipoComWrap.classList.toggle('is-hidden', state.atoCategoria !== 'comunicacao');
     elSubtipoBtns.forEach((btn) => {
       const active = btn.dataset.subtipo === state.subtipoAto;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+
+    elSubtipoPenWrap.classList.toggle('is-hidden', state.atoCategoria !== 'penhora');
+    elPenCatBtns.forEach((btn) => {
+      const active = btn.dataset.penhoraCat === state.penhoraCat;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    // Oculta bloco Resultado em Devolução/Adm., Penhora Geral (Negativa) e Móveis/Veículo (sempre positivo)
+    const hideResultado =
+      state.atoCategoria === 'devolucao' ||
+      (state.atoCategoria === 'penhora' &&
+        (state.penhoraCat === 'geral_negativa' || state.penhoraCat === 'moveis'));
+    elBlockResultado.classList.toggle('is-hidden', hideResultado);
 
     elResultadoBtns.forEach((btn) => {
       const active = btn.dataset.resultado === state.resultado;
@@ -473,16 +510,20 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
-    elLabelNivel3.textContent =
-      state.resultado === 'negativo' ? '3. Motivo da Negativa' : '3. Modalidade de Cumprimento';
+    if (state.atoCategoria === 'devolucao') {
+      elLabelNivel3.textContent = '2. Motivo Administrativo';
+    } else if (state.atoCategoria === 'penhora' && state.penhoraCat === 'geral_negativa') {
+      elLabelNivel3.textContent = '2. Motivo da Negativa';
+    } else {
+      elLabelNivel3.textContent =
+        state.resultado === 'negativo' ? '3. Motivo da Negativa' : '3. Modalidade de Cumprimento';
+    }
 
     populateFilteredModelos();
   }
 
   function populateFilteredModelos() {
-    const targetCat = getTargetCategoria();
-    const list = modelosApi.getAll().filter((m) => m.categoria === targetCat);
-
+    const list = getFilteredModelos();
     elSelectModelo.innerHTML = '';
     list.forEach((m) => {
       const opt = document.createElement('option');
@@ -500,12 +541,12 @@
   }
 
   /* ========================================================================
-     CAMPOS DINÂMICOS CONDICIONAIS (PASSO 2 — NOTIFICAÇÃO)
+     CAMPOS DINÂMICOS CONDICIONAIS (DADOS COMPLEMENTARES)
      ======================================================================== */
   function renderDynamicFields() {
     const modelo = modelosApi.getById(state.modeloId);
     elModeloDesc.textContent = modelo ? modelo.descricao : '';
-    elDocBadge.textContent = modelo && modelo.docKind === 'AUTO' ? 'AUTO' : 'CERTIDÃO';
+    elDocBadge.textContent = 'CERTIDÃO';
 
     const fields = (modelo && modelo.fields) || [];
     elDynamicContainer.innerHTML = '';
@@ -514,11 +555,48 @@
     const dyn = state.dynamic || {};
     const sections = [];
 
-    if (fields.includes('audiencia_opt')) {
+    // Objeto do Ato (Comunicação Positiva)
+    if (fields.includes('objeto_ato')) {
+      if (state.subtipoAto === 'Notificação') {
+        const modo = dyn.objetoModo || 'audiencia';
+        sections.push(`
+          <div class="field-group">
+            <span class="field-label">Objeto da Notificação</span>
+            <div class="segmented">
+              <button type="button" class="segmented-btn ${modo === 'audiencia' ? 'is-active' : ''}" data-obj-modo="audiencia">Audiência</button>
+              <button type="button" class="segmented-btn ${modo === 'inteiro_teor' ? 'is-active' : ''}" data-obj-modo="inteiro_teor">Inteiro Teor</button>
+            </div>
+          </div>
+          ${
+            modo === 'audiencia'
+              ? `<div class="field-group">
+                   <label for="dyn-data-audiencia" class="field-label">Data da Audiência</label>
+                   <input id="dyn-data-audiencia" type="date" class="input" value="${utils.escapeHtml(dyn.dataAudiencia || '')}" />
+                 </div>`
+              : `<div class="field-group">
+                   <label for="dyn-obj-comp" class="field-label">Complemento <span class="badge-opt">Opcional</span></label>
+                   <input id="dyn-obj-comp" type="text" class="input" placeholder="Ex.: sentença, despacho" value="${utils.escapeHtml(dyn.objetoComplemento || '')}" />
+                 </div>`
+          }`);
+      } else {
+        sections.push(`
+          <div class="field-group">
+            <label for="dyn-obj-comp" class="field-label">Complemento do Objeto <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-obj-comp" type="text" class="input" placeholder="Ex.: sentença, decisão" value="${utils.escapeHtml(dyn.objetoComplemento || '')}" />
+          </div>`);
+      }
+    }
+
+    // Botão rápido Assinou recibo?
+    if (fields.includes('assinou_recibo')) {
+      const assinou = dyn.assinouRecibo === 'nao' ? 'nao' : 'sim';
       sections.push(`
         <div class="field-group">
-          <label for="dyn-data-audiencia" class="field-label">Data da Audiência <span class="badge-opt">Opcional</span></label>
-          <input id="dyn-data-audiencia" type="date" class="input" value="${utils.escapeHtml(dyn.dataAudiencia || '')}" />
+          <span class="field-label">Assinou recibo?</span>
+          <div class="segmented">
+            <button type="button" class="segmented-btn ${assinou === 'sim' ? 'is-active' : ''}" data-recibo="sim">Sim</button>
+            <button type="button" class="segmented-btn ${assinou === 'nao' ? 'is-active' : ''}" data-recibo="nao">Não</button>
+          </div>
         </div>`);
     }
 
@@ -548,59 +626,432 @@
           </div>
           <div class="field-group">
             <label for="dyn-emp-cargo" class="field-label">Cargo / Função <span class="badge-opt">Opcional</span></label>
-            <input id="dyn-emp-cargo" type="text" class="input" placeholder="Ex.: gerente / recepcionista" value="${utils.escapeHtml(dyn.empregadoCargo || '')}" />
+            <input id="dyn-emp-cargo" type="text" class="input" placeholder="Ex.: gerente" value="${utils.escapeHtml(dyn.empregadoCargo || '')}" />
           </div>
         </div>`);
     }
 
-    if (fields.includes('whatsapp')) {
+    if (fields.includes('whatsapp_com')) {
       sections.push(`
-        <div class="field-group">
-          <label for="dyn-whatsapp" class="field-label">Número de WhatsApp</label>
-          <input id="dyn-whatsapp" type="text" class="input" placeholder="(96) 99999-0000" value="${utils.escapeHtml(dyn.whatsappNumero || '')}" />
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-whatsapp" class="field-label">Telefone / WhatsApp</label>
+            <input id="dyn-whatsapp" type="text" class="input" placeholder="(96) 99999-0000" value="${utils.escapeHtml(dyn.whatsappNumero || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-whats-inter" class="field-label">Interlocutor <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-whats-inter" type="text" class="input" placeholder="Nome de quem respondeu" value="${utils.escapeHtml(dyn.whatsappInterlocutor || '')}" />
+          </div>
         </div>`);
     }
 
-    if (fields.includes('num_visitas')) {
+    if (fields.includes('email_dest')) {
       sections.push(`
         <div class="field-group">
-          <label for="dyn-num-visitas" class="field-label">Número de Visitas</label>
-          <input id="dyn-num-visitas" type="number" min="1" max="20" class="input" placeholder="Ex.: 2 ou 3" value="${utils.escapeHtml(dyn.numVisitas || '')}" />
+          <label for="dyn-email-dest" class="field-label">E-mail de Destino</label>
+          <input id="dyn-email-dest" type="email" class="input" placeholder="destinatario@email.com" value="${utils.escapeHtml(dyn.emailDestino || '')}" />
         </div>`);
     }
 
-    if (fields.includes('empresa_atual')) {
+    if (fields.includes('numeracao_nao_localizada')) {
       sections.push(`
         <div class="field-group">
-          <label for="dyn-empresa-atual" class="field-label">Nome da Empresa Atual <span class="badge-opt">Opcional</span></label>
-          <input id="dyn-empresa-atual" type="text" class="input" placeholder="Nome da pessoa jurídica que funciona no local" value="${utils.escapeHtml(dyn.empresaAtual || '')}" />
+          <label for="dyn-num-nao-loc" class="field-label">Numeração / Lote não localizado</label>
+          <input id="dyn-num-nao-loc" type="text" class="input" placeholder="Ex.: 1234 ou Lote 05" value="${utils.escapeHtml(dyn.numeracaoNaoLocalizada || '')}" />
         </div>`);
     }
 
-    if (fields.includes('morador_atual')) {
+    if (fields.includes('nao_reside_info')) {
       sections.push(`
-        <div class="field-group">
-          <label for="dyn-morador-atual" class="field-label">Nome do Atual Morador <span class="badge-opt">Opcional</span></label>
-          <input id="dyn-morador-atual" type="text" class="input" placeholder="Nome de quem atendeu no imóvel" value="${utils.escapeHtml(dyn.moradorAtual || '')}" />
-        </div>`);
-    }
-
-    if (fields.includes('penhora')) {
-      const ext = dyn.valorBem ? utils.valorMonetarioPorExtenso(dyn.valorBem) : '';
-      sections.push(`
-        <div class="field-group">
-          <label for="dyn-desc-bem" class="field-label">Descrição dos Bens</label>
-          <textarea id="dyn-desc-bem" class="textarea textarea-sm" rows="3" placeholder="Descreva detalhadamente o(s) bem(ns)...">${utils.escapeHtml(dyn.descricaoBem || '')}</textarea>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-inf-nome" class="field-label">Informante <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-inf-nome" type="text" class="input" placeholder="Nome" value="${utils.escapeHtml(dyn.informanteNome || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-inf-vinc" class="field-label">Vínculo <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-inf-vinc" type="text" class="input" placeholder="Ex.: vizinho, atual morador" value="${utils.escapeHtml(dyn.informanteVinculo || '')}" />
+          </div>
         </div>
         <div class="field-row">
           <div class="field-group">
-            <label for="dyn-valor-bem" class="field-label">Valor Estimado (R$)</label>
-            <input id="dyn-valor-bem" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorBem || '')}" />
-            <div id="dyn-valor-extenso" class="extenso-preview">${ext ? `Por extenso: ${ext}` : ''}</div>
+            <label for="dyn-cid-mud" class="field-label">Cidade de Destino <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-cid-mud" type="text" class="input" placeholder="Ex.: Belém/PA" value="${utils.escapeHtml(dyn.cidadeMudanca || '')}" />
           </div>
+          <div class="field-group">
+            <label for="dyn-tempo-mud" class="field-label">Tempo da Mudança <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-tempo-mud" type="text" class="input" placeholder="Ex.: cerca de 6 meses" value="${utils.escapeHtml(dyn.tempoMudanca || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('pj_nao_funciona_info')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-tempo-enc" class="field-label">Tempo de Encerramento <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-tempo-enc" type="text" class="input" placeholder="Ex.: 1 ano" value="${utils.escapeHtml(dyn.tempoEncerramento || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-rep-legal" class="field-label">Representante Legal <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-rep-legal" type="text" class="input" placeholder="Nome" value="${utils.escapeHtml(dyn.representanteLegal || '')}" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="dyn-emp-atual" class="field-label">Empresa Atual no Local <span class="badge-opt">Opcional</span></label>
+          <input id="dyn-emp-atual" type="text" class="input" placeholder="Nome da empresa atual" value="${utils.escapeHtml(dyn.empresaAtual || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('datas_tentativas')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-datas-tent" class="field-label">Datas / Horários das Tentativas</label>
+          <input id="dyn-datas-tent" type="text" class="input" placeholder="Ex.: 10 e 11.11.2026" value="${utils.escapeHtml(dyn.datasTentativas || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('telefones_titulares')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-tels-tit" class="field-label">Telefones e Titulares</label>
+          <input id="dyn-tels-tit" type="text" class="input" placeholder="Ex.: (96) 99999-0000 - Fulano" value="${utils.escapeHtml(dyn.telefonesTitulares || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('pen_movel') || fields.includes('pen_veiculo')) {
+      const isVeic = fields.includes('pen_veiculo');
+      const ext = dyn.valorBem ? utils.valorMonetarioPorExtenso(dyn.valorBem) : '';
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-atendente" class="field-label">Atendente / Cargo</label>
+            <input id="dyn-atendente" type="text" class="input" placeholder="Ex.: João Silva, gerente" value="${utils.escapeHtml(dyn.atendente || '')}" />
+          </div>
+          ${
+            !isVeic
+              ? `<div class="field-group">
+                   <label for="dyn-adv-ind" class="field-label">Advogado + OAB <span class="badge-opt">Opcional</span></label>
+                   <input id="dyn-adv-ind" type="text" class="input" placeholder="Nome (OAB/AP 0000)" value="${utils.escapeHtml(dyn.advogadoInd || '')}" />
+                 </div>`
+              : ''
+          }
+        </div>
+        <div class="field-group">
+          <label for="dyn-desc-bem" class="field-label">${isVeic ? 'Descrição Completa do Veículo' : 'Descrição Detalhada do Bem'}</label>
+          <textarea id="dyn-desc-bem" class="textarea textarea-sm" rows="3" placeholder="${isVeic ? 'Marca, modelo, ano fab./mod., Renavam, chassi, cor, placa, categoria, DUT, km, estado...' : 'Descreva marca, modelo, série, estado de conservação...'}">${utils.escapeHtml(isVeic ? (dyn.descricaoVeiculo || '') : (dyn.descricaoBem || ''))}</textarea>
+        </div>
+        <div class="field-group">
+          <label for="dyn-valor-bem" class="field-label">Valor de Avaliação (R$)</label>
+          <input id="dyn-valor-bem" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorBem || '')}" />
+          <div id="dyn-valor-extenso" class="extenso-preview">${ext ? `Por extenso: ${ext}` : ''}</div>
+        </div>
+        <div class="field-row">
           <div class="field-group">
             <label for="dyn-dep-nome" class="field-label">Depositário Fiel</label>
             <input id="dyn-dep-nome" type="text" class="input" placeholder="Nome completo" value="${utils.escapeHtml(dyn.depositarioNome || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-dep-cpf" class="field-label">CPF do Depositário</label>
+            <input id="dyn-dep-cpf" type="text" class="input" placeholder="000.000.000-00" maxlength="14" value="${utils.escapeHtml(dyn.depositarioCpf || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-dep-rg" class="field-label">RG do Depositário</label>
+            <input id="dyn-dep-rg" type="text" class="input" placeholder="RG" value="${utils.escapeHtml(dyn.depositarioRg || '')}" />
+          </div>
+          ${
+            !isVeic
+              ? `<div class="field-group">
+                   <label for="dyn-dep-cargo" class="field-label">Cargo <span class="badge-opt">Opcional</span></label>
+                   <input id="dyn-dep-cargo" type="text" class="input" placeholder="Cargo/vínculo" value="${utils.escapeHtml(dyn.depositarioCargo || '')}" />
+                 </div>`
+              : ''
+          }
+        </div>`);
+    }
+
+    if (fields.includes('pen_imovel_cartorio')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-cartorio-im" class="field-label">Cartório de Registro de Imóveis</label>
+          <input id="dyn-cartorio-im" type="text" class="input" placeholder="Ex.: 1º Ofício de Registro de Imóveis" value="${utils.escapeHtml(dyn.cartorioImoveis || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('pen_arrombamento')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-datas-ant" class="field-label">Datas Anteriores Fechadas</label>
+            <input id="dyn-datas-ant" type="text" class="input" placeholder="Ex.: 01 e 02.12.2026" value="${utils.escapeHtml(dyn.datasAnteriores || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-of-acomp" class="field-label">Oficial Acompanhante</label>
+            <input id="dyn-of-acomp" type="text" class="input" placeholder="Nome do(a) Oficial(a)" value="${utils.escapeHtml(dyn.oficialAcompanhante || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-adv-exeq" class="field-label">Advogados Exequente + OAB</label>
+            <input id="dyn-adv-exeq" type="text" class="input" placeholder="Nome (OAB/AP 0000)" value="${utils.escapeHtml(dyn.advogadosExequente || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-test-viz" class="field-label">Testemunha Vizinha</label>
+            <input id="dyn-test-viz" type="text" class="input" placeholder="Nome completo" value="${utils.escapeHtml(dyn.testemunhaVizinha || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-tel-exec" class="field-label">Telefone Ciência Executado</label>
+            <input id="dyn-tel-exec" type="text" class="input" placeholder="(96) 99999-0000" value="${utils.escapeHtml(dyn.telCienciaExecutado || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-qtd-fotos" class="field-label">Quantidade de Fotos</label>
+            <input id="dyn-qtd-fotos" type="number" min="1" class="input" placeholder="Ex.: 10" value="${utils.escapeHtml(dyn.qtdFotos || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('pen_imovel_neg_iptu')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-datas-ant" class="field-label">Datas Fechadas Anteriores</label>
+            <input id="dyn-datas-ant" type="text" class="input" placeholder="Ex.: 01 e 02.12.2026" value="${utils.escapeHtml(dyn.datasAnteriores || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-data-mor" class="field-label">Data Encontro c/ Morador</label>
+            <input id="dyn-data-mor" type="date" class="input" value="${utils.escapeHtml(dyn.dataEncontroMorador || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-cart-cert" class="field-label">Cartório da Certidão</label>
+            <input id="dyn-cart-cert" type="text" class="input" placeholder="Ex.: 1º Ofício de Imóveis" value="${utils.escapeHtml(dyn.cartorioCertidao || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-prop-reg" class="field-label">Proprietário Registral</label>
+            <input id="dyn-prop-reg" type="text" class="input" placeholder="Nome na certidão" value="${utils.escapeHtml(dyn.proprietarioRegistral || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('pen_creditos_pos')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-rep-org" class="field-label">Representante do Órgão/Terceiro</label>
+            <input id="dyn-rep-org" type="text" class="input" placeholder="Nome" value="${utils.escapeHtml(dyn.repOrgao || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-rep-cargo" class="field-label">Cargo</label>
+            <input id="dyn-rep-cargo" type="text" class="input" placeholder="Cargo/função" value="${utils.escapeHtml(dyn.repCargo || '')}" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="dyn-obj-ret" class="field-label">Objeto da Retenção</label>
+          <input id="dyn-obj-ret" type="text" class="input" placeholder="Ex.: créditos de contrato nº ..." value="${utils.escapeHtml(dyn.objetoRetencao || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('pen_salario_pos')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-rep-org" class="field-label">Representante</label>
+            <input id="dyn-rep-org" type="text" class="input" placeholder="Nome" value="${utils.escapeHtml(dyn.repOrgao || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-rep-cargo" class="field-label">Cargo</label>
+            <input id="dyn-rep-cargo" type="text" class="input" placeholder="Cargo" value="${utils.escapeHtml(dyn.repCargo || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-rep-cpf" class="field-label">CPF <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-rep-cpf" type="text" class="input" placeholder="000.000.000-00" maxlength="14" value="${utils.escapeHtml(dyn.repCpf || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-obj-ord" class="field-label">Objeto da Ordem</label>
+            <input id="dyn-obj-ord" type="text" class="input" placeholder="Ex.: comprovação dos depósitos" value="${utils.escapeHtml(dyn.objetoOrdem || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('pen_salario_neg')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-rep-org" class="field-label">Representante</label>
+            <input id="dyn-rep-org" type="text" class="input" placeholder="Nome" value="${utils.escapeHtml(dyn.repOrgao || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-rep-cargo" class="field-label">Cargo</label>
+            <input id="dyn-rep-cargo" type="text" class="input" placeholder="Cargo" value="${utils.escapeHtml(dyn.repCargo || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-exec-desl" class="field-label">Nome do Executado</label>
+            <input id="dyn-exec-desl" type="text" class="input" placeholder="Nome do executado" value="${utils.escapeHtml(dyn.execDesligadoNome || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-exec-cpf" class="field-label">CPF do Executado</label>
+            <input id="dyn-exec-cpf" type="text" class="input" placeholder="000.000.000-00" maxlength="14" value="${utils.escapeHtml(dyn.execDesligadoCpf || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-perc-ord" class="field-label">Percentual (%)</label>
+            <input id="dyn-perc-ord" type="text" class="input" placeholder="Ex.: 30" value="${utils.escapeHtml(dyn.percentualOrdem || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-data-desl" class="field-label">Ano / Data do Desligamento</label>
+            <input id="dyn-data-desl" type="text" class="input" placeholder="Ex.: 2025 ou 10.03.2025" value="${utils.escapeHtml(dyn.dataDesligamento || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('informante_simples')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-inf-nome" class="field-label">Informante</label>
+            <input id="dyn-inf-nome" type="text" class="input" placeholder="Nome" value="${utils.escapeHtml(dyn.informanteNome || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-inf-vinc" class="field-label">Vínculo</label>
+            <input id="dyn-inf-vinc" type="text" class="input" placeholder="Ex.: atual morador" value="${utils.escapeHtml(dyn.informanteVinculo || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('outra_empresa_cnpj')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-emp-razao" class="field-label">Razão Social da Empresa Atual</label>
+            <input id="dyn-emp-razao" type="text" class="input" placeholder="Razão social" value="${utils.escapeHtml(dyn.empresaAtualRazao || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-emp-cnpj" class="field-label">CNPJ da Empresa Atual</label>
+            <input id="dyn-emp-cnpj" type="text" class="input" placeholder="00.000.000/0000-00" maxlength="18" value="${utils.escapeHtml(dyn.empresaAtualCnpj || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('obs_bens_interior')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-obs-int" class="field-label">Bens Visíveis no Interior <span class="badge-opt">Opcional</span></label>
+          <input id="dyn-obs-int" type="text" class="input" placeholder="Ex.: prateleiras vazias visíveis pela vitrine" value="${utils.escapeHtml(dyn.obsBensInterior || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('empresas_perimetro')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-emp-per" class="field-label">Empresas que Atuam no Perímetro</label>
+          <input id="dyn-emp-per" type="text" class="input" placeholder="Ex.: Loja X e Mercado Y" value="${utils.escapeHtml(dyn.empresasPerimetro || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('pen_art836')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-bens-enc" class="field-label">Atividade / Bens Encontrados</label>
+          <input id="dyn-bens-enc" type="text" class="input" placeholder="Ex.: cadeiras plásticas e balcão usado" value="${utils.escapeHtml(dyn.bensEncontrados || '')}" />
+        </div>
+        <div class="field-group">
+          <label for="dyn-val-exec" class="field-label">Valor da Execução (R$)</label>
+          <input id="dyn-val-exec" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorExecucao || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('valor_execucao')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-val-exec" class="field-label">Valor da Execução (R$)</label>
+          <input id="dyn-val-exec" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorExecucao || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('pen_end_nao_encontrado')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-num-nao-loc" class="field-label">Numeração Não Encontrada</label>
+            <input id="dyn-num-nao-loc" type="text" class="input" placeholder="Ex.: 450" value="${utils.escapeHtml(dyn.numeracaoNaoLocalizada || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-nome-fant" class="field-label">Nome Fantasia</label>
+            <input id="dyn-nome-fant" type="text" class="input" placeholder="Nome fantasia" value="${utils.escapeHtml(dyn.nomeFantasia || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('id_acordo')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-id-acordo" class="field-label">ID da Proposta de Acordo</label>
+          <input id="dyn-id-acordo" type="text" class="input" placeholder="Ex.: 9f8e7d6" value="${utils.escapeHtml(dyn.idAcordo || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('dilig_pos')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-orgao-loc" class="field-label">Órgão / Local</label>
+            <input id="dyn-orgao-loc" type="text" class="input" placeholder="Ex.: Secretaria de Fazenda" value="${utils.escapeHtml(dyn.orgaoLocal || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-inter-cargo" class="field-label">Interlocutor + Cargo</label>
+            <input id="dyn-inter-cargo" type="text" class="input" placeholder="Ex.: Ana Paula, chefe de setor" value="${utils.escapeHtml(dyn.interlocutorCargo || '')}" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-email-vara" class="field-label">E-mail da Vara de Destino</label>
+            <input id="dyn-email-vara" type="email" class="input" placeholder="vara@tribunal.jus.br" value="${utils.escapeHtml(dyn.emailVara || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-hora-conf" class="field-label">Hora da Confirmação</label>
+            <input id="dyn-hora-conf" type="time" class="input" value="${utils.escapeHtml(dyn.horaConfirmacao || state.horaHHMM || '')}" />
+          </div>
+        </div>`);
+    }
+
+    if (fields.includes('dilig_neg')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-mor-inter" class="field-label">Interlocutor / Morador</label>
+            <input id="dyn-mor-inter" type="text" class="input" placeholder="Nome completo" value="${utils.escapeHtml(dyn.moradorInterlocutor || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-hora-fim" class="field-label">Hora de Encerramento</label>
+            <input id="dyn-hora-fim" type="time" class="input" value="${utils.escapeHtml(dyn.horaEncerramento || state.horaHHMM || '')}" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="dyn-decl-exata" class="field-label">Declaração Exata (entre aspas)</label>
+          <textarea id="dyn-decl-exata" class="textarea textarea-sm" rows="3" placeholder="Transcreva ipsis litteris a declaração...">${utils.escapeHtml(dyn.declaracaoExata || '')}</textarea>
+        </div>`);
+    }
+
+    if (fields.includes('dev_zona')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-zona-terr" class="field-label">Zona Territorial</label>
+            <input id="dyn-zona-terr" type="text" class="input" placeholder="Ex.: Zona Norte / Zona 03" value="${utils.escapeHtml(dyn.zonaTerritorial || '')}" />
+          </div>
+          <div class="field-group">
+            <label for="dyn-comarca-zona" class="field-label">Comarca <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-comarca-zona" type="text" class="input" placeholder="Ex.: Macapá/AP" value="${utils.escapeHtml(dyn.comarcaZona || '')}" />
           </div>
         </div>`);
     }
@@ -611,7 +1062,26 @@
         ${sections.join('')}
       </div>`;
 
-    if (fields.includes('audiencia_opt')) bindDynamicInput('dyn-data-audiencia', 'dataAudiencia');
+    // Bind de botões segmentados dinâmicos
+    elDynamicContainer.querySelectorAll('[data-obj-modo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dynamic.objetoModo = btn.dataset.objModo;
+        saveDraftState();
+        renderDynamicFields();
+      });
+    });
+
+    elDynamicContainer.querySelectorAll('[data-recibo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dynamic.assinouRecibo = btn.dataset.recibo;
+        saveDraftState();
+        renderDynamicFields();
+      });
+    });
+
+    // Binds de inputs dinâmicos
+    bindDynamicInput('dyn-data-audiencia', 'dataAudiencia');
+    bindDynamicInput('dyn-obj-comp', 'objetoComplemento');
     if (fields.includes('terceiro')) {
       if (!state.dynamic.terceiroVinculo && defaults.VINCULOS_TERCEIRO.length) {
         state.dynamic.terceiroVinculo = defaults.VINCULOS_TERCEIRO[0];
@@ -619,28 +1089,85 @@
       bindDynamicInput('dyn-terc-nome', 'terceiroNome');
       bindDynamicInput('dyn-terc-vinculo', 'terceiroVinculo');
     }
-    if (fields.includes('empregado')) {
-      bindDynamicInput('dyn-emp-nome', 'empregadoNome');
-      bindDynamicInput('dyn-emp-cargo', 'empregadoCargo');
-    }
-    if (fields.includes('whatsapp')) bindDynamicInput('dyn-whatsapp', 'whatsappNumero');
-    if (fields.includes('num_visitas')) bindDynamicInput('dyn-num-visitas', 'numVisitas');
-    if (fields.includes('empresa_atual')) bindDynamicInput('dyn-empresa-atual', 'empresaAtual');
-    if (fields.includes('morador_atual')) bindDynamicInput('dyn-morador-atual', 'moradorAtual');
-    if (fields.includes('penhora')) {
-      bindDynamicInput('dyn-desc-bem', 'descricaoBem');
-      bindDynamicInput('dyn-dep-nome', 'depositarioNome');
-      const elVal = document.getElementById('dyn-valor-bem');
+    bindDynamicInput('dyn-emp-nome', 'empregadoNome');
+    bindDynamicInput('dyn-emp-cargo', 'empregadoCargo');
+    bindDynamicInput('dyn-whatsapp', 'whatsappNumero');
+    bindDynamicInput('dyn-whats-inter', 'whatsappInterlocutor');
+    bindDynamicInput('dyn-email-dest', 'emailDestino');
+    bindDynamicInput('dyn-num-nao-loc', 'numeracaoNaoLocalizada');
+    bindDynamicInput('dyn-inf-nome', 'informanteNome');
+    bindDynamicInput('dyn-inf-vinc', 'informanteVinculo');
+    bindDynamicInput('dyn-cid-mud', 'cidadeMudanca');
+    bindDynamicInput('dyn-tempo-mud', 'tempoMudanca');
+    bindDynamicInput('dyn-tempo-enc', 'tempoEncerramento');
+    bindDynamicInput('dyn-rep-legal', 'representanteLegal');
+    bindDynamicInput('dyn-emp-atual', 'empresaAtual');
+    bindDynamicInput('dyn-datas-tent', 'datasTentativas');
+    bindDynamicInput('dyn-tels-tit', 'telefonesTitulares');
+    bindDynamicInput('dyn-atendente', 'atendente');
+    bindDynamicInput('dyn-adv-ind', 'advogadoInd');
+    bindDynamicInput('dyn-desc-bem', fields.includes('pen_veiculo') ? 'descricaoVeiculo' : 'descricaoBem');
+    bindDynamicInput('dyn-dep-nome', 'depositarioNome');
+    bindDynamicInput('dyn-dep-rg', 'depositarioRg');
+    bindDynamicInput('dyn-dep-cargo', 'depositarioCargo');
+    bindDynamicInput('dyn-cartorio-im', 'cartorioImoveis');
+    bindDynamicInput('dyn-datas-ant', 'datasAnteriores');
+    bindDynamicInput('dyn-of-acomp', 'oficialAcompanhante');
+    bindDynamicInput('dyn-adv-exeq', 'advogadosExequente');
+    bindDynamicInput('dyn-test-viz', 'testemunhaVizinha');
+    bindDynamicInput('dyn-tel-exec', 'telCienciaExecutado');
+    bindDynamicInput('dyn-qtd-fotos', 'qtdFotos');
+    bindDynamicInput('dyn-data-mor', 'dataEncontroMorador');
+    bindDynamicInput('dyn-cart-cert', 'cartorioCertidao');
+    bindDynamicInput('dyn-prop-reg', 'proprietarioRegistral');
+    bindDynamicInput('dyn-rep-org', 'repOrgao');
+    bindDynamicInput('dyn-rep-cargo', 'repCargo');
+    bindDynamicInput('dyn-obj-ret', 'objetoRetencao');
+    bindDynamicInput('dyn-obj-ord', 'objetoOrdem');
+    bindDynamicInput('dyn-exec-desl', 'execDesligadoNome');
+    bindDynamicInput('dyn-perc-ord', 'percentualOrdem');
+    bindDynamicInput('dyn-data-desl', 'dataDesligamento');
+    bindDynamicInput('dyn-emp-razao', 'empresaAtualRazao');
+    bindDynamicInput('dyn-obs-int', 'obsBensInterior');
+    bindDynamicInput('dyn-emp-per', 'empresasPerimetro');
+    bindDynamicInput('dyn-bens-enc', 'bensEncontrados');
+    bindDynamicInput('dyn-nome-fant', 'nomeFantasia');
+    bindDynamicInput('dyn-id-acordo', 'idAcordo');
+    bindDynamicInput('dyn-orgao-loc', 'orgaoLocal');
+    bindDynamicInput('dyn-inter-cargo', 'interlocutorCargo');
+    bindDynamicInput('dyn-email-vara', 'emailVara');
+    bindDynamicInput('dyn-hora-conf', 'horaConfirmacao');
+    bindDynamicInput('dyn-mor-inter', 'moradorInterlocutor');
+    bindDynamicInput('dyn-hora-fim', 'horaEncerramento');
+    bindDynamicInput('dyn-decl-exata', 'declaracaoExata');
+    bindDynamicInput('dyn-zona-terr', 'zonaTerritorial');
+    bindDynamicInput('dyn-comarca-zona', 'comarcaZona');
+
+    // Máscaras especiais em campos dinâmicos
+    bindMaskedDynamic('dyn-valor-bem', 'valorBem', utils.maskCurrencyBRL, (val) => {
       const elExt = document.getElementById('dyn-valor-extenso');
-      elVal.addEventListener('input', (e) => {
-        const masked = utils.maskCurrencyBRL(e.target.value);
-        e.target.value = masked;
-        state.dynamic.valorBem = masked;
-        const txt = utils.valorMonetarioPorExtenso(masked);
+      if (elExt) {
+        const txt = utils.valorMonetarioPorExtenso(val);
         elExt.textContent = txt ? `Por extenso: ${txt}` : '';
-        saveDraftState();
-      });
-    }
+      }
+    });
+    bindMaskedDynamic('dyn-val-exec', 'valorExecucao', utils.maskCurrencyBRL);
+    bindMaskedDynamic('dyn-dep-cpf', 'depositarioCpf', utils.maskCPF);
+    bindMaskedDynamic('dyn-rep-cpf', 'repCpf', utils.maskCPF);
+    bindMaskedDynamic('dyn-exec-cpf', 'execDesligadoCpf', utils.maskCPF);
+    bindMaskedDynamic('dyn-emp-cnpj', 'empresaAtualCnpj', utils.maskCNPJ);
+  }
+
+  function bindMaskedDynamic(elId, key, maskFn, onAfter) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      const masked = maskFn(e.target.value);
+      e.target.value = masked;
+      state.dynamic[key] = masked;
+      if (onAfter) onAfter(masked);
+      saveDraftState();
+    });
   }
 
   function bindDynamicInput(elId, key) {
@@ -793,10 +1320,19 @@
       });
     });
 
-    // Subtipo do Ato (Notificação / Intimação / Citação)
+    // Subtipo de Comunicação (Notificação / Intimação / Citação)
     elSubtipoBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         state.subtipoAto = btn.dataset.subtipo;
+        applyFunnelUI();
+        saveDraftState();
+      });
+    });
+
+    // Subcategoria de Penhora
+    elPenCatBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.penhoraCat = btn.dataset.penhoraCat;
         applyFunnelUI();
         saveDraftState();
       });

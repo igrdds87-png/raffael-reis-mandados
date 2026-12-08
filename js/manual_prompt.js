@@ -1,6 +1,6 @@
 /**
  * manual_prompt.js
- * Motor determinístico de montagem da Certidão ou Auto + auditoria formal.
+ * Motor determinístico de montagem das Certidões oficiais + auditoria pós-geração.
  */
 (function (global) {
   'use strict';
@@ -19,9 +19,9 @@
     }
 
     const natureza = state.natureza === 'PJ' ? 'PJ' : 'PF';
-    const mandadoId = (state.mandadoId || '').trim() || '[ID]';
+    const mandadoId = (state.mandadoId || '').trim() || '[ID_MANDADO]';
     const nome = (state.nome || '').trim() || '[NOME]';
-    const endereco = (state.endereco || '').trim() || '[ENDEREÇO]';
+    const endereco = (state.endereco || '').trim() || '[ENDERECO]';
     const subtipo = VERBOS_MAP[state.subtipoAto] ? state.subtipoAto : 'Notificação';
     const verbos = VERBOS_MAP[subtipo];
 
@@ -42,8 +42,8 @@
       dataPontos,
       horaOficial,
       artigo: genero.artigo,
-      tratamento: genero.tratamento,
       destinatario: genero.destinatario,
+      executado: genero.executado,
       pronome: genero.pronome,
       dyn: state.dynamic || {},
       oficial: {
@@ -75,20 +75,9 @@
       blocks.push({ type: 'body', text: `**Observações adicionais:** ${obs}` });
     }
 
-    // 4) Campo de assinatura do Depositário Fiel (apenas em Autos que exigem)
-    if (modelo.docKind === 'AUTO' && modelo.requiresDepositarioSignature) {
-      const depNome = ((ctx.dyn.depositarioNome || '').trim() || ctx.nome).toUpperCase();
-      blocks.push({
-        type: 'signature',
-        text: `____________________________________________\n**${depNome}** — Depositário(a) Fiel`
-      });
-    }
-
-    // Montar HTML e texto puro
     const htmlParts = blocks.map((b) => {
       const inner = utils.markdownBoldToHtml(b.text).replace(/\n/g, '<br>');
       if (b.type === 'title') return `<p class="doc-title">${inner}</p>`;
-      if (b.type === 'signature') return `<p class="doc-signature">${inner}</p>`;
       return `<p>${inner}</p>`;
     });
 
@@ -116,8 +105,8 @@
       alerts.push(`Campos pendentes de preenchimento: ${unique.join(', ')}.`);
     }
 
-    if (modelo && modelo.id === 'notif_pos_pj_empregado' && state.natureza !== 'PJ') {
-      alerts.push('Modelo de Pessoa Jurídica selecionado, mas a Natureza está como Pessoa Física.');
+    if (modelo && modelo.id === 'com_pos_empregado_pj' && state.natureza !== 'PJ') {
+      alerts.push('Modalidade de Empresa (PJ) selecionada, mas a Natureza está como Pessoa Física.');
     }
 
     return alerts;

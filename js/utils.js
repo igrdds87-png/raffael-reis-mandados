@@ -89,8 +89,8 @@
 
   function formatDatePontos(dateStr) {
     const p = parseISODate(dateStr);
-    if (!p) return '[DD/MM/AAAA]';
-    return `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}/${p.year}`;
+    if (!p) return '[DD.MM.AAAA]';
+    return `${String(p.day).padStart(2, '0')}.${String(p.month).padStart(2, '0')}.${p.year}`;
   }
 
   function getDatePartsExtenso(dateStr) {
@@ -242,8 +242,8 @@
     if (natureza === 'PJ') {
       return {
         artigo: 'a',
-        tratamento: 'a empresa destinatária',
-        destinatario: 'a empresa destinatária',
+        destinatario: 'a destinatária',
+        executado: 'a executada',
         pronome: 'a mesma'
       };
     }
@@ -272,8 +272,8 @@
     }
 
     return isFem
-      ? { artigo: 'a', tratamento: 'a destinatária Sra.', destinatario: 'a destinatária Sra.', pronome: 'a mesma' }
-      : { artigo: 'o', tratamento: 'o destinatário Sr.', destinatario: 'o destinatário Sr.', pronome: 'o mesmo' };
+      ? { artigo: 'a', destinatario: 'a destinatária', executado: 'a executada', pronome: 'ela' }
+      : { artigo: 'o', destinatario: 'o destinatário', executado: 'o executado', pronome: 'ele' };
   }
 
   /* ========================================================================

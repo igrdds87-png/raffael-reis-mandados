@@ -176,31 +176,47 @@
           </div>
 
           <div class="panel-body">
-            <!-- NÍVEL 1 — SELEÇÃO IMEDIATA DO ATO -->
+            <!-- NÍVEL 1 — SELEÇÃO IMEDIATA DO ATO (4 GRUPOS REAIS) -->
             <div class="funnel-block">
               <div class="funnel-label">1. Tipo de Ato</div>
               <div class="choice-grid" role="radiogroup" aria-label="Tipo de Ato">
-                <button type="button" class="choice-btn is-active" data-ato="notificacao" aria-pressed="true">
-                  Notificação / Intimação / Citação
+                <button type="button" class="choice-btn is-active" data-ato="comunicacao" aria-pressed="true">
+                  Comunicação
                 </button>
                 <button type="button" class="choice-btn" data-ato="penhora" aria-pressed="false">
                   Penhora
                 </button>
+                <button type="button" class="choice-btn" data-ato="diligencia" aria-pressed="false">
+                  Diligência
+                </button>
+                <button type="button" class="choice-btn" data-ato="devolucao" aria-pressed="false">
+                  Devolução / Adm.
+                </button>
               </div>
 
-              <!-- Subseletor compacto de verbo (apenas para Notificação / Intimação / Citação) -->
-              <div id="subtipo-ato-wrap" class="subtipo-wrap">
-                <div class="segmented segmented-3" role="radiogroup" aria-label="Espécie do Ato">
+              <!-- Sub-seletor de Comunicação (1 linha, 3 colunas iguais) -->
+              <div id="subtipo-comunicacao-wrap" class="subtipo-wrap">
+                <div class="segmented segmented-3" role="radiogroup" aria-label="Espécie de Comunicação">
                   <button type="button" class="segmented-btn is-active" data-subtipo="Notificação" aria-pressed="true">Notificação</button>
                   <button type="button" class="segmented-btn" data-subtipo="Intimação" aria-pressed="false">Intimação</button>
                   <button type="button" class="segmented-btn" data-subtipo="Citação" aria-pressed="false">Citação</button>
                 </div>
               </div>
+
+              <!-- Sub-seletor de Penhora (4 categorias reais) -->
+              <div id="subtipo-penhora-wrap" class="subtipo-wrap is-hidden">
+                <div class="segmented segmented-2x2" role="radiogroup" aria-label="Categoria de Penhora">
+                  <button type="button" class="segmented-btn is-active" data-penhora-cat="moveis" aria-pressed="true">Móveis / Veículo</button>
+                  <button type="button" class="segmented-btn" data-penhora-cat="imoveis" aria-pressed="false">Imóveis</button>
+                  <button type="button" class="segmented-btn" data-penhora-cat="creditos" aria-pressed="false">Créditos / Salário</button>
+                  <button type="button" class="segmented-btn" data-penhora-cat="geral_negativa" aria-pressed="false">Penhora Geral (Negativa)</button>
+                </div>
+              </div>
             </div>
 
             <!-- NÍVEL 2 — RESULTADO DA DILIGÊNCIA -->
-            <div class="funnel-block">
-              <div class="funnel-label">2. Resultado da Diligência</div>
+            <div id="block-resultado" class="funnel-block">
+              <div class="funnel-label">2. Resultado</div>
               <div class="choice-grid" role="radiogroup" aria-label="Resultado da Diligência">
                 <button type="button" class="choice-btn is-active" data-resultado="positivo" aria-pressed="true">
                   Positivo
@@ -377,13 +393,14 @@
   </div>
 
   <!-- Scripts com versionamento -->
-  <script src="./js/default_data.js?v=3.1"></script>
-  <script src="./js/utils.js?v=3.3"></script>
-  <script src="./modelos/catalogo_modelos.js?v=3.1"></script>
-  <script src="./modelos/notificacao_positiva.js?v=3.1"></script>
-  <script src="./modelos/notificacao_negativa.js?v=3.1"></script>
-  <script src="./modelos/penhora.js?v=3.1"></script>
-  <script src="./js/manual_prompt.js?v=3.1"></script>
-  <script src="./js/app.js?v=3.1"></script>
+  <script src="./js/default_data.js?v=4.0"></script>
+  <script src="./js/utils.js?v=4.0"></script>
+  <script src="./modelos/catalogo_modelos.js?v=4.0"></script>
+  <script src="./modelos/comunicacao.js?v=4.0"></script>
+  <script src="./modelos/penhora_oficial.js?v=4.0"></script>
+  <script src="./modelos/diligencia.js?v=4.0"></script>
+  <script src="./modelos/devolucao_adm.js?v=4.0"></script>
+  <script src="./js/manual_prompt.js?v=4.0"></script>
+  <script src="./js/app.js?v=4.0"></script>
 </body>
 </html>
