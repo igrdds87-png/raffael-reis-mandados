@@ -1,82 +1,83 @@
 /**
  * notificacao_positiva.js
- * Modelos oficiais de Notificação Positiva (Audiência).
+ * Modelos oficiais de Notificação / Intimação / Citação — Positivo.
  */
 (function (global) {
   'use strict';
 
-  function getDataAudiencia(ctx) {
-    return ctx.dyn.dataAudiencia
-      ? ctx.utils.formatDatePontos(ctx.dyn.dataAudiencia)
-      : '[DATA_AUDIENCIA]';
+  function getObjetoAto(ctx) {
+    if (ctx.dyn.dataAudiencia) {
+      return `acerca da audiência designada para a data de **${ctx.utils.formatDatePontos(ctx.dyn.dataAudiencia)}**`;
+    }
+    return 'do inteiro teor do mandado';
   }
 
   const modelos = [
     {
       id: 'notif_pos_pf_pessoal',
       categoria: 'notificacao_positiva',
-      label: 'Pessoa Física (recebida pessoalmente)',
-      descricao: 'Notificação pessoal de audiência com entrega de contrafé e assinatura de recibo.',
+      label: 'PF — Recebida pessoalmente',
+      descricao: 'Cumprimento pessoal com entrega de contrafé e assinatura de recibo.',
       docKind: 'CERTIDAO',
       docTitle: 'CERTIDÃO',
-      fields: ['audiencia'],
+      fields: ['audiencia_opt'],
       buildBody(ctx) {
-        const dataAud = getDataAudiencia(ctx);
         const tratPF = ctx.natureza === 'PJ' ? 'o destinatário Sr.' : ctx.tratamento;
+        const objeto = getObjetoAto(ctx);
         return [
-          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}, e **NOTIFIQUEI** ${tratPF} **${ctx.nome}** acerca da audiência designada para a data de **${dataAud}**, que ficou ciente, aceitou contrafé e assinou recibo. Assim, devolvo o mandado devidamente cumprido.`
+          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}, e **${ctx.verboPositivo}** ${tratPF} **${ctx.nome}** ${objeto}, que ficou ciente, aceitou contrafé e assinou recibo. Assim, devolvo o mandado devidamente cumprido.`
         ];
       }
     },
     {
       id: 'notif_pos_pf_terceiro',
       categoria: 'notificacao_positiva',
-      label: 'Pessoa Física (recebida por terceiro)',
-      descricao: 'Notificação de audiência recebida por familiar, porteiro, vizinho ou outro terceiro.',
+      label: 'PF — Recebida por terceiro',
+      descricao: 'Cumprimento recebido por familiar, porteiro, vizinho ou outro terceiro.',
       docKind: 'CERTIDAO',
       docTitle: 'CERTIDÃO',
-      fields: ['audiencia', 'terceiro'],
+      fields: ['terceiro', 'audiencia_opt'],
       buildBody(ctx) {
-        const dataAud = getDataAudiencia(ctx);
         const tratPF = ctx.natureza === 'PJ' ? 'o destinatário Sr.' : ctx.tratamento;
         const tercNome = (ctx.dyn.terceiroNome || '').trim() || '[NOME_TERCEIRO]';
         const tercVinc = (ctx.dyn.terceiroVinculo || '').trim() || '[VÍNCULO]';
+        const objeto = getObjetoAto(ctx);
         return [
-          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}, e **NOTIFIQUEI** ${tratPF} **${ctx.nome}** na pessoa de **${tercNome}** (${tercVinc}), acerca da audiência designada para a data de **${dataAud}**, que ficou ciente, aceitou contrafé e assinou recibo. Assim, devolvo o mandado devidamente cumprido.`
+          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}, e **${ctx.verboPositivo}** ${tratPF} **${ctx.nome}** na pessoa de **${tercNome}** (${tercVinc}), ${objeto}, que ficou ciente, aceitou contrafé e assinou recibo. Assim, devolvo o mandado devidamente cumprido.`
         ];
       }
     },
     {
       id: 'notif_pos_pj_empregado',
       categoria: 'notificacao_positiva',
-      label: 'Pessoa Jurídica (recebida por empregado)',
-      descricao: 'Notificação de audiência recebida por empregado/funcionário da empresa destinatária.',
+      label: 'PJ — Recebida por empregado',
+      descricao: 'Cumprimento recebido por empregado/funcionário da empresa destinatária.',
       docKind: 'CERTIDAO',
       docTitle: 'CERTIDÃO',
-      fields: ['audiencia', 'empregado'],
+      fields: ['empregado', 'audiencia_opt'],
       buildBody(ctx) {
-        const dataAud = getDataAudiencia(ctx);
         const empNome = (ctx.dyn.empregadoNome || '').trim() || '[NOME_EMPREGADO]';
         const empCargo = (ctx.dyn.empregadoCargo || '').trim();
         const cargoTrecho = empCargo ? `, ${empCargo}` : '';
+        const objeto = getObjetoAto(ctx);
         return [
-          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}, e **NOTIFIQUEI** a empresa destinatária **${ctx.nome}** na pessoa de seu(sua) empregado(a) **${empNome}**${cargoTrecho}, acerca da audiência designada para a data de **${dataAud}**, que ficou ciente, aceitou contrafé e assinou recibo. Assim, devolvo o mandado devidamente cumprido.`
+          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}, e **${ctx.verboPositivo}** a empresa destinatária **${ctx.nome}** na pessoa de seu(sua) empregado(a) **${empNome}**${cargoTrecho}, ${objeto}, que ficou ciente, aceitou contrafé e assinou recibo. Assim, devolvo o mandado devidamente cumprido.`
         ];
       }
     },
     {
       id: 'notif_pos_whatsapp',
       categoria: 'notificacao_positiva',
-      label: 'Pessoa Física ou Jurídica (por WhatsApp)',
-      descricao: 'Notificação de audiência realizada via aplicativo WhatsApp com confirmação de ciência.',
+      label: 'PF ou PJ — Por WhatsApp',
+      descricao: 'Cumprimento realizado via aplicativo WhatsApp com confirmação de ciência.',
       docKind: 'CERTIDAO',
       docTitle: 'CERTIDÃO',
-      fields: ['audiencia', 'whatsapp'],
+      fields: ['whatsapp', 'audiencia_opt'],
       buildBody(ctx) {
-        const dataAud = getDataAudiencia(ctx);
         const telefone = (ctx.dyn.whatsappNumero || '').trim() || '[TELEFONE]';
+        const objeto = getObjetoAto(ctx);
         return [
-          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, entrei em contato via aplicativo WhatsApp através do número **${telefone}**, e **NOTIFIQUEI** ${ctx.tratamento} **${ctx.nome}** acerca da audiência designada para a data de **${dataAud}**, que confirmou ciência e recebimento do mandado e documentos anexos. Assim, devolvo o mandado devidamente cumprido.`
+          `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, entrei em contato via aplicativo WhatsApp através do número **${telefone}**, e **${ctx.verboPositivo}** ${ctx.tratamento} **${ctx.nome}** ${objeto}, que confirmou ciência e recebimento do mandado e documentos anexos. Assim, devolvo o mandado devidamente cumprido.`
         ];
       }
     }

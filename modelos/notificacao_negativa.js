@@ -1,6 +1,6 @@
 /**
  * notificacao_negativa.js
- * Modelos oficiais de Notificação Negativa.
+ * Modelos oficiais de Notificação / Intimação / Citação — Negativo.
  */
 (function (global) {
   'use strict';
@@ -8,7 +8,7 @@
   function buildNegativa(ctx, clausulaMotivo) {
     return [
       `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}.`,
-      `No local, **DEIXEI DE NOTIFICAR** ${ctx.tratamento} **${ctx.nome}** tendo em vista que ${clausulaMotivo}.`,
+      `No local, **${ctx.verboNegativo}** ${ctx.tratamento} **${ctx.nome}** tendo em vista que ${clausulaMotivo}.`,
       `Assim, devolvo o mandado para análise superior do juízo e me coloco à disposição para novas determinações.`
     ];
   }
@@ -81,7 +81,7 @@
       buildBody(ctx) {
         return [
           `Certifico que no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, em cumprimento ao mandado id ${ctx.mandadoId}, empreendi diligências visando localizar o endereço ${ctx.endereco}.`,
-          `No local, **DEIXEI DE NOTIFICAR** ${ctx.tratamento} **${ctx.nome}** tendo em vista que não encontrei o endereço indicado no mandado.`,
+          `No local, **${ctx.verboNegativo}** ${ctx.tratamento} **${ctx.nome}** tendo em vista que não encontrei o endereço indicado no mandado.`,
           `Assim, devolvo o mandado para análise superior do juízo e me coloco à disposição para novas determinações.`
         ];
       }

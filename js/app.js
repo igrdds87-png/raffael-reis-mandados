@@ -204,15 +204,17 @@
   }
 
   function createEmptyDraft() {
-    const all = modelosApi.getAll();
     return {
+      atoCategoria: 'notificacao',
+      subtipoAto: 'Notificação',
+      resultado: 'positivo',
+      modeloId: 'notif_pos_pf_pessoal',
       mandadoId: '',
       natureza: 'PF',
       nome: '',
       endereco: '',
       dataISO: utils.getTodayISO(),
       horaHHMM: utils.getNowTimeHHMM(),
-      modeloId: all.length ? all[0].id : '',
       observacoes: '',
       dynamic: {},
       editorHtml: ''
@@ -396,6 +398,12 @@
   const elTopbarName = document.getElementById('topbar-oficial-name');
   const elTopbarRole = document.getElementById('topbar-oficial-role');
 
+  const elAtoBtns = document.querySelectorAll('.choice-btn[data-ato]');
+  const elSubtipoWrap = document.getElementById('subtipo-ato-wrap');
+  const elSubtipoBtns = document.querySelectorAll('.segmented-btn[data-subtipo]');
+  const elResultadoBtns = document.querySelectorAll('.choice-btn[data-resultado]');
+  const elLabelNivel3 = document.getElementById('label-nivel3');
+
   const elInputMandadoId = document.getElementById('input-mandado-id');
   const elNaturezaBtns = document.querySelectorAll('.segmented-btn[data-natureza]');
   const elLabelNome = document.getElementById('label-nome');
@@ -410,14 +418,8 @@
   const elDynamicContainer = document.getElementById('dynamic-fields-container');
 
   const elInputObs = document.getElementById('input-observacoes');
-  const elStep3Summary = document.getElementById('step3-summary');
-
-  const elStepTabs = document.querySelectorAll('.step-tab');
-  const elStepPanes = document.querySelectorAll('.step-pane');
-  const elProgress = document.getElementById('stepper-progress');
-  const elBtnPrev = document.getElementById('btn-step-prev');
-  const elBtnNext = document.getElementById('btn-step-next');
   const elBtnNew = document.getElementById('btn-new-mandado');
+  const elBtnGenerate = document.getElementById('btn-generate-doc');
 
   const elDocBadge = document.getElementById('doc-type-badge');
   const elAuditBanner = document.getElementById('audit-banner');
@@ -442,65 +444,59 @@
   }
 
   /* ========================================================================
-     POPULAR SELECTS
+     FUNIL PROGRESSIVO (NÍVEIS 1, 2 E 3)
      ======================================================================== */
-  function populateSelects() {
-    elSelectModelo.innerHTML = '';
-    const groups = modelosApi.getGroupedByCategory();
-    groups.forEach((group) => {
-      const optgroup = document.createElement('optgroup');
-      optgroup.label = group.label;
-      group.items.forEach((m) => {
-        const opt = document.createElement('option');
-        opt.value = m.id;
-        opt.textContent = m.label;
-        optgroup.appendChild(opt);
-      });
-      elSelectModelo.appendChild(optgroup);
-    });
-  }
-
-  /* ========================================================================
-     STEPPER (PASSOS 1 A 3)
-     ======================================================================== */
-  function goToStep(step) {
-    currentStep = Math.max(1, Math.min(3, step));
-    elStepTabs.forEach((btn) => {
-      const s = Number(btn.dataset.step);
-      btn.classList.toggle('is-active', s === currentStep);
-      btn.setAttribute('aria-selected', s === currentStep ? 'true' : 'false');
-    });
-    elStepPanes.forEach((pane) => {
-      const s = Number(pane.dataset.stepPane);
-      pane.classList.toggle('is-active', s === currentStep);
-    });
-
-    elProgress.style.width = `${(currentStep / 3) * 100}%`;
-    elBtnPrev.disabled = currentStep === 1;
-
-    const modelo = modelosApi.getById(state.modeloId);
-    const isAuto = modelo && modelo.docKind === 'AUTO';
-    elBtnNext.textContent =
-      currentStep === 3 ? (isAuto ? 'Gerar Auto' : 'Gerar Certidão') : 'Próximo →';
-
-    if (currentStep === 3) {
-      renderStep3Summary();
+  function getTargetCategoria() {
+    if (state.atoCategoria === 'penhora') {
+      return state.resultado === 'negativo' ? 'penhora_negativa' : 'penhora_positiva';
     }
+    return state.resultado === 'negativo' ? 'notificacao_negativa' : 'notificacao_positiva';
   }
 
-  function renderStep3Summary() {
-    const modelo = modelosApi.getById(state.modeloId);
-    const rows = [
-      ['ID do Mandado', state.mandadoId || '—'],
-      ['Destinatário', state.nome || '—'],
-      ['Natureza', state.natureza === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'],
-      ['Endereço', state.endereco || '—'],
-      ['Data / Hora', `${utils.formatDatePontos(state.dataISO)} • ${utils.formatHoraOficial(state.horaHHMM)}`],
-      ['Hipótese', modelo ? modelo.label : '—']
-    ];
-    elStep3Summary.innerHTML = rows
-      .map(([k, v]) => `<dt>${utils.escapeHtml(k)}</dt><dd>${utils.escapeHtml(v)}</dd>`)
-      .join('');
+  function applyFunnelUI() {
+    elAtoBtns.forEach((btn) => {
+      const active = btn.dataset.ato === state.atoCategoria;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    elSubtipoWrap.classList.toggle('is-hidden', state.atoCategoria !== 'notificacao');
+    elSubtipoBtns.forEach((btn) => {
+      const active = btn.dataset.subtipo === state.subtipoAto;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    elResultadoBtns.forEach((btn) => {
+      const active = btn.dataset.resultado === state.resultado;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    elLabelNivel3.textContent =
+      state.resultado === 'negativo' ? '3. Motivo da Negativa' : '3. Modalidade de Cumprimento';
+
+    populateFilteredModelos();
+  }
+
+  function populateFilteredModelos() {
+    const targetCat = getTargetCategoria();
+    const list = modelosApi.getAll().filter((m) => m.categoria === targetCat);
+
+    elSelectModelo.innerHTML = '';
+    list.forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      elSelectModelo.appendChild(opt);
+    });
+
+    const exists = list.some((m) => m.id === state.modeloId);
+    if (!exists && list.length) {
+      state.modeloId = list[0].id;
+    }
+    elSelectModelo.value = state.modeloId || '';
+    renderDynamicFields();
   }
 
   /* ========================================================================
@@ -509,7 +505,7 @@
   function renderDynamicFields() {
     const modelo = modelosApi.getById(state.modeloId);
     elModeloDesc.textContent = modelo ? modelo.descricao : '';
-    elDocBadge.textContent = 'CERTIDÃO';
+    elDocBadge.textContent = modelo && modelo.docKind === 'AUTO' ? 'AUTO' : 'CERTIDÃO';
 
     const fields = (modelo && modelo.fields) || [];
     elDynamicContainer.innerHTML = '';
@@ -518,10 +514,10 @@
     const dyn = state.dynamic || {};
     const sections = [];
 
-    if (fields.includes('audiencia')) {
+    if (fields.includes('audiencia_opt')) {
       sections.push(`
         <div class="field-group">
-          <label for="dyn-data-audiencia" class="field-label">Data da Audiência</label>
+          <label for="dyn-data-audiencia" class="field-label">Data da Audiência <span class="badge-opt">Opcional</span></label>
           <input id="dyn-data-audiencia" type="date" class="input" value="${utils.escapeHtml(dyn.dataAudiencia || '')}" />
         </div>`);
     }
@@ -589,13 +585,33 @@
         </div>`);
     }
 
+    if (fields.includes('penhora')) {
+      const ext = dyn.valorBem ? utils.valorMonetarioPorExtenso(dyn.valorBem) : '';
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-desc-bem" class="field-label">Descrição dos Bens</label>
+          <textarea id="dyn-desc-bem" class="textarea textarea-sm" rows="3" placeholder="Descreva detalhadamente o(s) bem(ns)...">${utils.escapeHtml(dyn.descricaoBem || '')}</textarea>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-valor-bem" class="field-label">Valor Estimado (R$)</label>
+            <input id="dyn-valor-bem" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorBem || '')}" />
+            <div id="dyn-valor-extenso" class="extenso-preview">${ext ? `Por extenso: ${ext}` : ''}</div>
+          </div>
+          <div class="field-group">
+            <label for="dyn-dep-nome" class="field-label">Depositário Fiel</label>
+            <input id="dyn-dep-nome" type="text" class="input" placeholder="Nome completo" value="${utils.escapeHtml(dyn.depositarioNome || '')}" />
+          </div>
+        </div>`);
+    }
+
     elDynamicContainer.innerHTML = `
       <div class="dynamic-section">
-        <h4 class="dynamic-section-title">Dados Complementares da Notificação</h4>
+        <h4 class="dynamic-section-title">Dados Complementares</h4>
         ${sections.join('')}
       </div>`;
 
-    if (fields.includes('audiencia')) bindDynamicInput('dyn-data-audiencia', 'dataAudiencia');
+    if (fields.includes('audiencia_opt')) bindDynamicInput('dyn-data-audiencia', 'dataAudiencia');
     if (fields.includes('terceiro')) {
       if (!state.dynamic.terceiroVinculo && defaults.VINCULOS_TERCEIRO.length) {
         state.dynamic.terceiroVinculo = defaults.VINCULOS_TERCEIRO[0];
@@ -611,6 +627,20 @@
     if (fields.includes('num_visitas')) bindDynamicInput('dyn-num-visitas', 'numVisitas');
     if (fields.includes('empresa_atual')) bindDynamicInput('dyn-empresa-atual', 'empresaAtual');
     if (fields.includes('morador_atual')) bindDynamicInput('dyn-morador-atual', 'moradorAtual');
+    if (fields.includes('penhora')) {
+      bindDynamicInput('dyn-desc-bem', 'descricaoBem');
+      bindDynamicInput('dyn-dep-nome', 'depositarioNome');
+      const elVal = document.getElementById('dyn-valor-bem');
+      const elExt = document.getElementById('dyn-valor-extenso');
+      elVal.addEventListener('input', (e) => {
+        const masked = utils.maskCurrencyBRL(e.target.value);
+        e.target.value = masked;
+        state.dynamic.valorBem = masked;
+        const txt = utils.valorMonetarioPorExtenso(masked);
+        elExt.textContent = txt ? `Por extenso: ${txt}` : '';
+        saveDraftState();
+      });
+    }
   }
 
   function bindDynamicInput(elId, key) {
@@ -646,19 +676,13 @@
     elInputEndereco.value = state.endereco || '';
     elInputData.value = state.dataISO || utils.getTodayISO();
     elInputHora.value = state.horaHHMM || utils.getNowTimeHHMM();
-
-    if (!modelosApi.getById(state.modeloId)) {
-      const all = modelosApi.getAll();
-      state.modeloId = all.length ? all[0].id : '';
-    }
-    elSelectModelo.value = state.modeloId || '';
     elInputObs.value = state.observacoes || '';
     if (state.editorHtml) {
       elDocEditor.innerHTML = state.editorHtml;
     }
 
     applyNaturezaUI();
-    renderDynamicFields();
+    applyFunnelUI();
   }
 
   /* ========================================================================
@@ -760,6 +784,33 @@
       showScreen('landing');
     });
 
+    // Funil Nível 1: Tipo de Ato
+    elAtoBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.atoCategoria = btn.dataset.ato;
+        applyFunnelUI();
+        saveDraftState();
+      });
+    });
+
+    // Subtipo do Ato (Notificação / Intimação / Citação)
+    elSubtipoBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.subtipoAto = btn.dataset.subtipo;
+        applyFunnelUI();
+        saveDraftState();
+      });
+    });
+
+    // Funil Nível 2: Resultado (Positivo / Negativo)
+    elResultadoBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.resultado = btn.dataset.resultado;
+        applyFunnelUI();
+        saveDraftState();
+      });
+    });
+
     // Natureza PF / PJ
     elNaturezaBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -822,23 +873,9 @@
       saveDraftState();
     });
 
-    // Stepper navegação
-    elStepTabs.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        goToStep(Number(btn.dataset.step));
-      });
-    });
-
-    elBtnPrev.addEventListener('click', () => {
-      if (currentStep > 1) goToStep(currentStep - 1);
-    });
-
-    elBtnNext.addEventListener('click', () => {
-      if (currentStep < 3) {
-        goToStep(currentStep + 1);
-      } else {
-        generateAndRenderDocument();
-      }
+    // Ações do rodapé do formulário
+    elBtnGenerate.addEventListener('click', () => {
+      generateAndRenderDocument();
     });
 
     elBtnNew.addEventListener('click', () => {
@@ -846,7 +883,6 @@
       hydrateFormFromState();
       elDocEditor.innerHTML = '';
       elAuditBanner.classList.add('is-hidden');
-      goToStep(1);
     });
 
     // Preview ações
@@ -898,7 +934,6 @@
       hydrateFormFromState();
       elDocEditor.innerHTML = '';
       elAuditBanner.classList.add('is-hidden');
-      goToStep(1);
       closeSettingsModal();
     });
   }
@@ -925,10 +960,8 @@
     applyThemeMode(currentTheme, false);
     watchSystemThemeChanges();
     updateTopbarOficial();
-    populateSelects();
     hydrateFormFromState();
     bindEvents();
-    goToStep(1);
   }
 
   document.addEventListener('DOMContentLoaded', init);

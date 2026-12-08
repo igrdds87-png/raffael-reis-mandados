@@ -169,46 +169,78 @@
     <div class="workbench-shell">
       <div class="workbench-grid">
 
-        <!-- COLUNA ESQUERDA: FORMULÁRIO GUIADO -->
+        <!-- COLUNA ESQUERDA: FUNIL PROGRESSIVO DE DECISÃO -->
         <section class="panel panel-form" aria-label="Formulário da Diligência">
-          <div class="panel-header stepper-header">
-            <div class="stepper-tabs" role="tablist" aria-label="Etapas do preenchimento">
-              <button type="button" class="step-tab is-active" data-step="1" role="tab" aria-selected="true">
-                <span class="step-num">1</span>
-                <span class="step-label">Mandado</span>
-              </button>
-              <button type="button" class="step-tab" data-step="2" role="tab" aria-selected="false">
-                <span class="step-num">2</span>
-                <span class="step-label">Ato &amp; Desfecho</span>
-              </button>
-              <button type="button" class="step-tab" data-step="3" role="tab" aria-selected="false">
-                <span class="step-num">3</span>
-                <span class="step-label">Revisão</span>
-              </button>
-            </div>
-            <div class="progress-track" aria-hidden="true">
-              <div id="stepper-progress" class="progress-bar" style="width: 33.33%;"></div>
-            </div>
+          <div class="panel-header preview-header">
+            <h2 class="panel-title">Dados da Diligência</h2>
+            <span class="preview-status">Funil rápido</span>
           </div>
 
           <div class="panel-body">
-            <!-- PASSO 1 -->
-            <div class="step-pane is-active" data-step-pane="1">
+            <!-- NÍVEL 1 — SELEÇÃO IMEDIATA DO ATO -->
+            <div class="funnel-block">
+              <div class="funnel-label">1. Tipo de Ato</div>
+              <div class="choice-grid" role="radiogroup" aria-label="Tipo de Ato">
+                <button type="button" class="choice-btn is-active" data-ato="notificacao" aria-pressed="true">
+                  Notificação / Intimação / Citação
+                </button>
+                <button type="button" class="choice-btn" data-ato="penhora" aria-pressed="false">
+                  Penhora
+                </button>
+              </div>
+
+              <!-- Subseletor compacto de verbo (apenas para Notificação / Intimação / Citação) -->
+              <div id="subtipo-ato-wrap" class="subtipo-wrap">
+                <div class="segmented segmented-3" role="radiogroup" aria-label="Espécie do Ato">
+                  <button type="button" class="segmented-btn is-active" data-subtipo="Notificação" aria-pressed="true">Notificação</button>
+                  <button type="button" class="segmented-btn" data-subtipo="Intimação" aria-pressed="false">Intimação</button>
+                  <button type="button" class="segmented-btn" data-subtipo="Citação" aria-pressed="false">Citação</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- NÍVEL 2 — RESULTADO DA DILIGÊNCIA -->
+            <div class="funnel-block">
+              <div class="funnel-label">2. Resultado da Diligência</div>
+              <div class="choice-grid" role="radiogroup" aria-label="Resultado da Diligência">
+                <button type="button" class="choice-btn is-active" data-resultado="positivo" aria-pressed="true">
+                  Positivo
+                </button>
+                <button type="button" class="choice-btn" data-resultado="negativo" aria-pressed="false">
+                  Negativo
+                </button>
+              </div>
+            </div>
+
+            <!-- NÍVEL 3 — FUNIL DINÂMICO (MODALIDADE / MOTIVO) -->
+            <div class="funnel-block">
+              <label for="select-modelo" id="label-nivel3" class="funnel-label">3. Modalidade de Cumprimento</label>
+              <select id="select-modelo" class="select"></select>
+              <p id="modelo-desc" class="helper-text"></p>
+
+              <!-- Campos Condicionais Dinâmicos -->
+              <div id="dynamic-fields-container" class="dynamic-fields"></div>
+            </div>
+
+            <!-- NÍVEL 4 — DADOS DE IDENTIFICAÇÃO DO MANDADO -->
+            <div class="funnel-block funnel-block--last">
+              <div class="funnel-label">4. Identificação do Mandado</div>
+
               <div class="field-group">
                 <label for="input-mandado-id" class="field-label">ID do Mandado</label>
                 <input id="input-mandado-id" type="text" class="input" placeholder="Ex.: 8a9b2c3 ou 12345678" autocomplete="off" />
               </div>
 
               <div class="field-group">
-                <span class="field-label">Natureza da Parte</span>
+                <span class="field-label">Natureza</span>
                 <div class="segmented" role="radiogroup" aria-label="Natureza da Parte">
-                  <button type="button" class="segmented-btn is-active" data-natureza="PF" aria-pressed="true">Pessoa Física</button>
-                  <button type="button" class="segmented-btn" data-natureza="PJ" aria-pressed="false">Pessoa Jurídica</button>
+                  <button type="button" class="segmented-btn is-active" data-natureza="PF" aria-pressed="true">Pessoa Física (PF)</button>
+                  <button type="button" class="segmented-btn" data-natureza="PJ" aria-pressed="false">Pessoa Jurídica (PJ)</button>
                 </div>
               </div>
 
               <div class="field-group">
-                <label for="input-nome" id="label-nome" class="field-label">Nome do Destinatário</label>
+                <label for="input-nome" id="label-nome" class="field-label">Nome / Razão Social do Destinatário</label>
                 <input id="input-nome" type="text" class="input" placeholder="Ex.: João Carlos da Silva" autocomplete="off" />
               </div>
 
@@ -219,7 +251,7 @@
 
               <div class="field-row field-row-datetime">
                 <div class="field-group">
-                  <label for="input-data" class="field-label">Data da Diligência</label>
+                  <label for="input-data" class="field-label">Data</label>
                   <input id="input-data" type="date" class="input" />
                 </div>
                 <div class="field-group">
@@ -231,42 +263,17 @@
                   <button id="btn-set-now" type="button" class="btn btn-secondary btn-now">Agora</button>
                 </div>
               </div>
-            </div>
 
-            <!-- PASSO 2 -->
-            <div class="step-pane" data-step-pane="2">
               <div class="field-group">
-                <label for="select-modelo" class="field-label">Tipo de Notificação &amp; Hipótese</label>
-                <select id="select-modelo" class="select"></select>
-                <p id="modelo-desc" class="helper-text"></p>
-              </div>
-
-              <!-- Campos Condicionais Dinâmicos -->
-              <div id="dynamic-fields-container" class="dynamic-fields"></div>
-            </div>
-
-            <!-- PASSO 3 -->
-            <div class="step-pane" data-step-pane="3">
-              <div class="field-group">
-                <label for="input-observacoes" class="field-label">Observações Adicionais da Diligência <span class="badge-opt">Opcional</span></label>
-                <textarea id="input-observacoes" class="textarea" rows="5" placeholder="Informações complementares que devam constar ao final da certidão..."></textarea>
-              </div>
-
-              <div class="summary-card">
-                <div class="summary-card-title">Resumo Rápido</div>
-                <dl id="step3-summary" class="summary-list"></dl>
+                <label for="input-observacoes" class="field-label">Observações Adicionais <span class="badge-opt">Opcional</span></label>
+                <textarea id="input-observacoes" class="textarea textarea-sm" rows="2" placeholder="Detalhes complementares para o final do documento..."></textarea>
               </div>
             </div>
           </div>
 
           <div class="panel-footer">
-            <button id="btn-step-prev" type="button" class="btn btn-secondary" disabled>
-              ← Anterior
-            </button>
-            <div class="footer-actions-right">
-              <button id="btn-new-mandado" type="button" class="btn btn-ghost">Novo Mandado</button>
-              <button id="btn-step-next" type="button" class="btn btn-primary">Próximo →</button>
-            </div>
+            <button id="btn-new-mandado" type="button" class="btn btn-ghost">Novo Mandado</button>
+            <button id="btn-generate-doc" type="button" class="btn btn-primary">Gerar Documento</button>
           </div>
         </section>
 
@@ -371,12 +378,13 @@
   </div>
 
   <!-- Scripts com versionamento -->
-  <script src="./js/default_data.js?v=3.0"></script>
-  <script src="./js/utils.js?v=3.0"></script>
-  <script src="./modelos/catalogo_modelos.js?v=3.0"></script>
-  <script src="./modelos/notificacao_positiva.js?v=3.0"></script>
-  <script src="./modelos/notificacao_negativa.js?v=3.0"></script>
-  <script src="./js/manual_prompt.js?v=3.0"></script>
-  <script src="./js/app.js?v=3.0"></script>
+  <script src="./js/default_data.js?v=3.1"></script>
+  <script src="./js/utils.js?v=3.1"></script>
+  <script src="./modelos/catalogo_modelos.js?v=3.1"></script>
+  <script src="./modelos/notificacao_positiva.js?v=3.1"></script>
+  <script src="./modelos/notificacao_negativa.js?v=3.1"></script>
+  <script src="./modelos/penhora.js?v=3.1"></script>
+  <script src="./js/manual_prompt.js?v=3.1"></script>
+  <script src="./js/app.js?v=3.1"></script>
 </body>
 </html>

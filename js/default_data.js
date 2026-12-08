@@ -1,6 +1,6 @@
 /**
  * default_data.js
- * Dados padrão do Oficial de Justiça, categorias de Notificação e listas auxiliares.
+ * Dados padrão do Oficial de Justiça e listas auxiliares.
  */
 (function (global) {
   'use strict';
@@ -14,8 +14,10 @@
   };
 
   const CATEGORIAS_MODELOS = [
-    { id: 'notificacao_positiva', label: 'Notificação Positiva (Audiência)' },
-    { id: 'notificacao_negativa', label: 'Notificação Negativa' }
+    { id: 'notificacao_positiva', label: 'Notificação / Intimação / Citação — Positivo' },
+    { id: 'notificacao_negativa', label: 'Notificação / Intimação / Citação — Negativo' },
+    { id: 'penhora_positiva', label: 'Penhora — Positivo' },
+    { id: 'penhora_negativa', label: 'Penhora — Negativo' }
   ];
 
   const VINCULOS_TERCEIRO = [

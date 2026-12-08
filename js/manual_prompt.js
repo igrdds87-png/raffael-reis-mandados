@@ -1,9 +1,15 @@
 /**
  * manual_prompt.js
- * Motor determinístico de montagem da Certidão de Notificação + auditoria formal.
+ * Motor determinístico de montagem da Certidão ou Auto + auditoria formal.
  */
 (function (global) {
   'use strict';
+
+  const VERBOS_MAP = {
+    'Notificação': { pos: 'NOTIFIQUEI', neg: 'DEIXEI DE NOTIFICAR' },
+    'Intimação': { pos: 'INTIMEI', neg: 'DEIXEI DE INTIMAR' },
+    'Citação': { pos: 'CITEI', neg: 'DEIXEI DE CITAR' }
+  };
 
   function buildDocument(state, oficial) {
     const utils = global.OficialUtils;
@@ -16,6 +22,8 @@
     const mandadoId = (state.mandadoId || '').trim() || '[ID]';
     const nome = (state.nome || '').trim() || '[NOME]';
     const endereco = (state.endereco || '').trim() || '[ENDEREÇO]';
+    const subtipo = VERBOS_MAP[state.subtipoAto] ? state.subtipoAto : 'Notificação';
+    const verbos = VERBOS_MAP[subtipo];
 
     const genero = utils.inferirGeneroArtigo(nome, natureza);
     const dataPontos = utils.formatDatePontos(state.dataISO);
@@ -26,6 +34,9 @@
       mandadoId,
       nome,
       endereco,
+      subtipoAto: subtipo,
+      verboPositivo: verbos.pos,
+      verboNegativo: verbos.neg,
       dataISO: state.dataISO,
       horaHHMM: state.horaHHMM,
       dataPontos,
@@ -64,10 +75,20 @@
       blocks.push({ type: 'body', text: `**Observações adicionais:** ${obs}` });
     }
 
+    // 4) Campo de assinatura do Depositário Fiel (apenas em Autos que exigem)
+    if (modelo.docKind === 'AUTO' && modelo.requiresDepositarioSignature) {
+      const depNome = ((ctx.dyn.depositarioNome || '').trim() || ctx.nome).toUpperCase();
+      blocks.push({
+        type: 'signature',
+        text: `____________________________________________\n**${depNome}** — Depositário(a) Fiel`
+      });
+    }
+
     // Montar HTML e texto puro
     const htmlParts = blocks.map((b) => {
       const inner = utils.markdownBoldToHtml(b.text).replace(/\n/g, '<br>');
       if (b.type === 'title') return `<p class="doc-title">${inner}</p>`;
+      if (b.type === 'signature') return `<p class="doc-signature">${inner}</p>`;
       return `<p>${inner}</p>`;
     });
 
@@ -85,10 +106,6 @@
     };
   }
 
-  /**
-   * Auditoria automática pós-geração:
-   * Verifica placeholders vazios [CAMPO] e consistência básica.
-   */
   function auditGeneratedTerm(plainText, state, modelo) {
     const alerts = [];
     const text = String(plainText || '');
