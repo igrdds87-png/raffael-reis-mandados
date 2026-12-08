@@ -82,8 +82,8 @@
     });
 
     const plainParts = blocks.map((b) => utils.stripMarkdownBold(b.text));
-    const html = htmlParts.join('\n');
-    const plain = plainParts.join('\n\n');
+    const html = htmlParts.join('\n').replace(/\.{2,}/g, '.');
+    const plain = plainParts.join('\n\n').replace(/\.{2,}/g, '.');
 
     const alerts = auditGeneratedTerm(plain, state, modelo);
 
