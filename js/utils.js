@@ -89,8 +89,8 @@
 
   function formatDatePontos(dateStr) {
     const p = parseISODate(dateStr);
-    if (!p) return '[DD.MM.AAAA]';
-    return `${String(p.day).padStart(2, '0')}.${String(p.month).padStart(2, '0')}.${p.year}`;
+    if (!p) return '[DD/MM/AAAA]';
+    return `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}/${p.year}`;
   }
 
   function getDatePartsExtenso(dateStr) {
