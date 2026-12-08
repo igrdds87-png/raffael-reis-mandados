@@ -1,6 +1,6 @@
 /**
  * default_data.js
- * Dados padrão do Oficial de Justiça, categorias e listas auxiliares.
+ * Dados padrão do Oficial de Justiça, categorias de Notificação e listas auxiliares.
  */
 (function (global) {
   'use strict';
@@ -14,40 +14,23 @@
   };
 
   const CATEGORIAS_MODELOS = [
-    { id: 'citacao_intimacao', label: 'Citação e Intimação' },
-    { id: 'diligencias_negativas', label: 'Diligências Negativas' },
-    { id: 'penhora_avaliacao', label: 'Penhora, Avaliação e Arresto (Arts. 829-846 CPC)' },
-    { id: 'busca_constatacao', label: 'Busca e Apreensão / Constatação / Posse' }
+    { id: 'notificacao_positiva', label: 'Notificação Positiva (Audiência)' },
+    { id: 'notificacao_negativa', label: 'Notificação Negativa' }
   ];
 
-  const TIPOS_ATO = [
-    { value: 'Citação', label: 'Citação' },
-    { value: 'Intimação', label: 'Intimação' },
-    { value: 'Citação e Intimação', label: 'Citação e Intimação' },
-    { value: 'Notificação', label: 'Notificação' }
-  ];
-
-  const VINCULOS_INFORMANTE = [
-    'Vizinho(a)',
-    'Porteiro(a)',
-    'Atual morador(a)',
-    'Síndico(a)',
-    'Familiar',
-    'Funcionário(a) do local',
-    'Comerciante próximo'
-  ];
-
-  const MEIOS_ELETRONICOS = [
-    'WhatsApp',
-    'E-mail institucional',
-    'WhatsApp e E-mail'
+  const VINCULOS_TERCEIRO = [
+    'familiar',
+    'cônjuge',
+    'porteiro(a)',
+    'vizinho(a)',
+    'secretário(a)',
+    'funcionário(a)',
+    'morador(a) do local'
   ];
 
   global.OficialDefaults = {
     DEFAULT_OFICIAL,
     CATEGORIAS_MODELOS,
-    TIPOS_ATO,
-    VINCULOS_INFORMANTE,
-    MEIOS_ELETRONICOS
+    VINCULOS_TERCEIRO
   };
 })(window);

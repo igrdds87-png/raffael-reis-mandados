@@ -206,15 +206,13 @@
   function createEmptyDraft() {
     const all = modelosApi.getAll();
     return {
+      mandadoId: '',
       natureza: 'PF',
-      processo: '',
-      documento: '',
       nome: '',
       endereco: '',
       dataISO: utils.getTodayISO(),
       horaHHMM: utils.getNowTimeHHMM(),
       modeloId: all.length ? all[0].id : '',
-      tipoAto: 'Citação',
       observacoes: '',
       dynamic: {},
       editorHtml: ''
@@ -398,10 +396,8 @@
   const elTopbarName = document.getElementById('topbar-oficial-name');
   const elTopbarRole = document.getElementById('topbar-oficial-role');
 
+  const elInputMandadoId = document.getElementById('input-mandado-id');
   const elNaturezaBtns = document.querySelectorAll('.segmented-btn[data-natureza]');
-  const elInputProcesso = document.getElementById('input-processo');
-  const elInputDoc = document.getElementById('input-documento');
-  const elLabelDoc = document.getElementById('label-documento');
   const elLabelNome = document.getElementById('label-nome');
   const elInputNome = document.getElementById('input-nome');
   const elInputEndereco = document.getElementById('input-endereco');
@@ -413,7 +409,6 @@
   const elModeloDesc = document.getElementById('modelo-desc');
   const elDynamicContainer = document.getElementById('dynamic-fields-container');
 
-  const elSelectTipoAto = document.getElementById('select-tipo-ato');
   const elInputObs = document.getElementById('input-observacoes');
   const elStep3Summary = document.getElementById('step3-summary');
 
@@ -463,14 +458,6 @@
       });
       elSelectModelo.appendChild(optgroup);
     });
-
-    elSelectTipoAto.innerHTML = '';
-    defaults.TIPOS_ATO.forEach((t) => {
-      const opt = document.createElement('option');
-      opt.value = t.value;
-      opt.textContent = t.label;
-      elSelectTipoAto.appendChild(opt);
-    });
   }
 
   /* ========================================================================
@@ -504,12 +491,12 @@
   function renderStep3Summary() {
     const modelo = modelosApi.getById(state.modeloId);
     const rows = [
+      ['ID do Mandado', state.mandadoId || '—'],
       ['Destinatário', state.nome || '—'],
-      ['Natureza', state.natureza === 'PJ' ? 'Pessoa Jurídica (CNPJ)' : 'Pessoa Física (CPF)'],
-      ['Processo', state.processo || 'Não informado'],
+      ['Natureza', state.natureza === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'],
       ['Endereço', state.endereco || '—'],
-      ['Data / Hora', `${utils.formatDateNumerica(state.dataISO)} • ${utils.formatHoraOficial(state.horaHHMM)}`],
-      ['Modelo', modelo ? modelo.label : '—']
+      ['Data / Hora', `${utils.formatDatePontos(state.dataISO)} • ${utils.formatHoraOficial(state.horaHHMM)}`],
+      ['Hipótese', modelo ? modelo.label : '—']
     ];
     elStep3Summary.innerHTML = rows
       .map(([k, v]) => `<dt>${utils.escapeHtml(k)}</dt><dd>${utils.escapeHtml(v)}</dd>`)
@@ -517,205 +504,113 @@
   }
 
   /* ========================================================================
-     CAMPOS DINÂMICOS CONDICIONAIS (PASSO 2)
+     CAMPOS DINÂMICOS CONDICIONAIS (PASSO 2 — NOTIFICAÇÃO)
      ======================================================================== */
   function renderDynamicFields() {
     const modelo = modelosApi.getById(state.modeloId);
     elModeloDesc.textContent = modelo ? modelo.descricao : '';
-    elDocBadge.textContent = modelo && modelo.docKind === 'AUTO' ? 'AUTO' : 'CERTIDÃO';
+    elDocBadge.textContent = 'CERTIDÃO';
 
     const fields = (modelo && modelo.fields) || [];
     elDynamicContainer.innerHTML = '';
     if (!fields.length) return;
 
     const dyn = state.dynamic || {};
+    const sections = [];
 
-    if (fields.includes('pj')) {
-      elDynamicContainer.innerHTML = `
-        <div class="dynamic-section">
-          <h4 class="dynamic-section-title">Dados do Recebedor (Pessoa Jurídica)</h4>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-pj-recebedor" class="field-label">Nome de quem recebeu</label>
-              <input id="dyn-pj-recebedor" type="text" class="input" placeholder="Ex.: Maria Souza" value="${utils.escapeHtml(dyn.pjRecebedor || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-pj-cargo" class="field-label">Cargo / Vínculo</label>
-              <input id="dyn-pj-cargo" type="text" class="input" placeholder="Ex.: Gerente / Recepcionista" value="${utils.escapeHtml(dyn.pjCargo || '')}" />
-            </div>
-          </div>
-        </div>`;
-      bindDynamicInput('dyn-pj-recebedor', 'pjRecebedor');
-      bindDynamicInput('dyn-pj-cargo', 'pjCargo');
+    if (fields.includes('audiencia')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-data-audiencia" class="field-label">Data da Audiência</label>
+          <input id="dyn-data-audiencia" type="date" class="input" value="${utils.escapeHtml(dyn.dataAudiencia || '')}" />
+        </div>`);
     }
 
-    if (fields.includes('eletronica')) {
-      const options = defaults.MEIOS_ELETRONICOS.map(
-        (m) => `<option value="${m}" ${dyn.meioEletronico === m ? 'selected' : ''}>${m}</option>`
+    if (fields.includes('terceiro')) {
+      const options = (defaults.VINCULOS_TERCEIRO || []).map(
+        (v) => `<option value="${v}" ${dyn.terceiroVinculo === v ? 'selected' : ''}>${v}</option>`
       ).join('');
-      elDynamicContainer.innerHTML = `
-        <div class="dynamic-section">
-          <h4 class="dynamic-section-title">Dados do Cumprimento Eletrônico</h4>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-meio-elet" class="field-label">Meio Eletrônico</label>
-              <select id="dyn-meio-elet" class="select">${options}</select>
-            </div>
-            <div class="field-group">
-              <label for="dyn-contato-elet" class="field-label">Telefone (WhatsApp) ou E-mail</label>
-              <input id="dyn-contato-elet" type="text" class="input" placeholder="(96) 99999-0000 ou email@..." value="${utils.escapeHtml(dyn.contatoEletronico || '')}" />
-            </div>
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-terc-nome" class="field-label">Nome do Terceiro</label>
+            <input id="dyn-terc-nome" type="text" class="input" placeholder="Ex.: Maria Silva" value="${utils.escapeHtml(dyn.terceiroNome || '')}" />
           </div>
-        </div>`;
-      bindDynamicInput('dyn-meio-elet', 'meioEletronico');
-      bindDynamicInput('dyn-contato-elet', 'contatoEletronico');
+          <div class="field-group">
+            <label for="dyn-terc-vinculo" class="field-label">Vínculo</label>
+            <select id="dyn-terc-vinculo" class="select">${options}</select>
+          </div>
+        </div>`);
     }
 
-    if (fields.includes('informante')) {
-      const options = defaults.VINCULOS_INFORMANTE.map(
-        (v) => `<option value="${v}" ${dyn.informanteVinculo === v ? 'selected' : ''}>${v}</option>`
-      ).join('');
-      elDynamicContainer.innerHTML = `
-        <div class="dynamic-section">
-          <h4 class="dynamic-section-title">Dados do Informante</h4>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-inf-nome" class="field-label">Nome do Informante</label>
-              <input id="dyn-inf-nome" type="text" class="input" placeholder="Ex.: Sr. Antônio" value="${utils.escapeHtml(dyn.informanteNome || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-inf-vinculo" class="field-label">Vínculo</label>
-              <select id="dyn-inf-vinculo" class="select">${options}</select>
-            </div>
+    if (fields.includes('empregado')) {
+      sections.push(`
+        <div class="field-row">
+          <div class="field-group">
+            <label for="dyn-emp-nome" class="field-label">Nome do Empregado</label>
+            <input id="dyn-emp-nome" type="text" class="input" placeholder="Ex.: Carlos Souza" value="${utils.escapeHtml(dyn.empregadoNome || '')}" />
           </div>
-        </div>`;
-      bindDynamicInput('dyn-inf-nome', 'informanteNome');
-      bindDynamicInput('dyn-inf-vinculo', 'informanteVinculo');
+          <div class="field-group">
+            <label for="dyn-emp-cargo" class="field-label">Cargo / Função <span class="badge-opt">Opcional</span></label>
+            <input id="dyn-emp-cargo" type="text" class="input" placeholder="Ex.: gerente / recepcionista" value="${utils.escapeHtml(dyn.empregadoCargo || '')}" />
+          </div>
+        </div>`);
     }
 
-    if (fields.includes('tentativas_fechado') || fields.includes('hora_certa')) {
-      const isHC = fields.includes('hora_certa');
-      elDynamicContainer.innerHTML = `
-        <div class="dynamic-section">
-          <h4 class="dynamic-section-title">${isHC ? 'Tentativas Anteriores e Advertência (Hora Certa)' : 'Tentativas Anteriores (Imóvel Fechado)'}</h4>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-t1-data" class="field-label">Data da 1ª Tentativa</label>
-              <input id="dyn-t1-data" type="date" class="input" value="${utils.escapeHtml(dyn.t1Data || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-t1-hora" class="field-label">Hora da 1ª Tentativa</label>
-              <input id="dyn-t1-hora" type="time" class="input" value="${utils.escapeHtml(dyn.t1Hora || '')}" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-t2-data" class="field-label">Data da 2ª Tentativa</label>
-              <input id="dyn-t2-data" type="date" class="input" value="${utils.escapeHtml(dyn.t2Data || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-t2-hora" class="field-label">Hora da 2ª Tentativa</label>
-              <input id="dyn-t2-hora" type="time" class="input" value="${utils.escapeHtml(dyn.t2Hora || '')}" />
-            </div>
-          </div>
-          ${
-            isHC
-              ? `
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-hc-adv" class="field-label">Pessoa Advertida</label>
-              <input id="dyn-hc-adv" type="text" class="input" placeholder="Nome de quem recebeu a advertência" value="${utils.escapeHtml(dyn.hcAdvertido || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-hc-doc" class="field-label">Documento (RG/CPF) <span class="badge-opt">Opcional</span></label>
-              <input id="dyn-hc-doc" type="text" class="input" placeholder="RG ou CPF" value="${utils.escapeHtml(dyn.hcDocAdvertido || '')}" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-hc-ret-data" class="field-label">Data Marcada p/ Retorno</label>
-              <input id="dyn-hc-ret-data" type="date" class="input" value="${utils.escapeHtml(dyn.hcRetornoData || state.dataISO || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-hc-ret-hora" class="field-label">Hora Marcada p/ Retorno</label>
-              <input id="dyn-hc-ret-hora" type="time" class="input" value="${utils.escapeHtml(dyn.hcRetornoHora || state.horaHHMM || '')}" />
-            </div>
-          </div>`
-              : ''
-          }
-        </div>`;
-      bindDynamicInput('dyn-t1-data', 't1Data');
-      bindDynamicInput('dyn-t1-hora', 't1Hora');
-      bindDynamicInput('dyn-t2-data', 't2Data');
-      bindDynamicInput('dyn-t2-hora', 't2Hora');
-      if (isHC) {
-        bindDynamicInput('dyn-hc-adv', 'hcAdvertido');
-        bindDynamicInput('dyn-hc-doc', 'hcDocAdvertido');
-        bindDynamicInput('dyn-hc-ret-data', 'hcRetornoData');
-        bindDynamicInput('dyn-hc-ret-hora', 'hcRetornoHora');
+    if (fields.includes('whatsapp')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-whatsapp" class="field-label">Número de WhatsApp</label>
+          <input id="dyn-whatsapp" type="text" class="input" placeholder="(96) 99999-0000" value="${utils.escapeHtml(dyn.whatsappNumero || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('num_visitas')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-num-visitas" class="field-label">Número de Visitas</label>
+          <input id="dyn-num-visitas" type="number" min="1" max="20" class="input" placeholder="Ex.: 2 ou 3" value="${utils.escapeHtml(dyn.numVisitas || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('empresa_atual')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-empresa-atual" class="field-label">Nome da Empresa Atual <span class="badge-opt">Opcional</span></label>
+          <input id="dyn-empresa-atual" type="text" class="input" placeholder="Nome da pessoa jurídica que funciona no local" value="${utils.escapeHtml(dyn.empresaAtual || '')}" />
+        </div>`);
+    }
+
+    if (fields.includes('morador_atual')) {
+      sections.push(`
+        <div class="field-group">
+          <label for="dyn-morador-atual" class="field-label">Nome do Atual Morador <span class="badge-opt">Opcional</span></label>
+          <input id="dyn-morador-atual" type="text" class="input" placeholder="Nome de quem atendeu no imóvel" value="${utils.escapeHtml(dyn.moradorAtual || '')}" />
+        </div>`);
+    }
+
+    elDynamicContainer.innerHTML = `
+      <div class="dynamic-section">
+        <h4 class="dynamic-section-title">Dados Complementares da Notificação</h4>
+        ${sections.join('')}
+      </div>`;
+
+    if (fields.includes('audiencia')) bindDynamicInput('dyn-data-audiencia', 'dataAudiencia');
+    if (fields.includes('terceiro')) {
+      if (!state.dynamic.terceiroVinculo && defaults.VINCULOS_TERCEIRO.length) {
+        state.dynamic.terceiroVinculo = defaults.VINCULOS_TERCEIRO[0];
       }
+      bindDynamicInput('dyn-terc-nome', 'terceiroNome');
+      bindDynamicInput('dyn-terc-vinculo', 'terceiroVinculo');
     }
-
-    if (fields.includes('penhora')) {
-      const ext = dyn.valorBem ? utils.valorMonetarioPorExtenso(dyn.valorBem) : '';
-      elDynamicContainer.innerHTML = `
-        <div class="dynamic-section">
-          <h4 class="dynamic-section-title">Dados do(s) Bem(ns) e Depositário</h4>
-          <div class="field-group">
-            <label for="dyn-desc-bem" class="field-label">Descrição Detalhada do(s) Bem(ns)</label>
-            <textarea id="dyn-desc-bem" class="textarea textarea-sm" rows="3" placeholder="Ex.: 01 veículo marca/modelo, placa XXX-0000, cor prata, em regular estado de conservação...">${utils.escapeHtml(dyn.descricaoBem || '')}</textarea>
-          </div>
-          <div class="field-group">
-            <label for="dyn-valor-bem" class="field-label">Valor Estimado (R$)</label>
-            <input id="dyn-valor-bem" type="text" class="input" placeholder="0,00" value="${utils.escapeHtml(dyn.valorBem || '')}" />
-            <div id="dyn-valor-extenso" class="extenso-preview">${ext ? `Por extenso: ${ext}` : ''}</div>
-          </div>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="dyn-dep-nome" class="field-label">Nome do Depositário Fiel</label>
-              <input id="dyn-dep-nome" type="text" class="input" placeholder="Nome completo" value="${utils.escapeHtml(dyn.depositarioNome || '')}" />
-            </div>
-            <div class="field-group">
-              <label for="dyn-dep-cpf" class="field-label">CPF do Depositário <span class="badge-opt">Opcional</span></label>
-              <input id="dyn-dep-cpf" type="text" class="input" placeholder="000.000.000-00" maxlength="14" value="${utils.escapeHtml(dyn.depositarioCpf || '')}" />
-            </div>
-          </div>
-        </div>`;
-
-      bindDynamicInput('dyn-desc-bem', 'descricaoBem');
-      bindDynamicInput('dyn-dep-nome', 'depositarioNome');
-
-      const elVal = document.getElementById('dyn-valor-bem');
-      const elExt = document.getElementById('dyn-valor-extenso');
-      elVal.addEventListener('input', (e) => {
-        const masked = utils.maskCurrencyBRL(e.target.value);
-        e.target.value = masked;
-        state.dynamic.valorBem = masked;
-        const txt = utils.valorMonetarioPorExtenso(masked);
-        elExt.textContent = txt ? `Por extenso: ${txt}` : '';
-        saveDraftState();
-      });
-
-      const elDepCpf = document.getElementById('dyn-dep-cpf');
-      elDepCpf.addEventListener('input', (e) => {
-        const masked = utils.maskCPF(e.target.value);
-        e.target.value = masked;
-        state.dynamic.depositarioCpf = masked;
-        saveDraftState();
-      });
+    if (fields.includes('empregado')) {
+      bindDynamicInput('dyn-emp-nome', 'empregadoNome');
+      bindDynamicInput('dyn-emp-cargo', 'empregadoCargo');
     }
-
-    if (fields.includes('constatacao')) {
-      elDynamicContainer.innerHTML = `
-        <div class="dynamic-section">
-          <h4 class="dynamic-section-title">Relato da Constatação</h4>
-          <div class="field-group">
-            <label for="dyn-relato-const" class="field-label">Fatos e Circunstâncias Constatados no Local</label>
-            <textarea id="dyn-relato-const" class="textarea" rows="4" placeholder="Descreva objetivamente o que foi verificado in loco...">${utils.escapeHtml(dyn.relatoConstatacao || '')}</textarea>
-          </div>
-        </div>`;
-      bindDynamicInput('dyn-relato-const', 'relatoConstatacao');
-    }
+    if (fields.includes('whatsapp')) bindDynamicInput('dyn-whatsapp', 'whatsappNumero');
+    if (fields.includes('num_visitas')) bindDynamicInput('dyn-num-visitas', 'numVisitas');
+    if (fields.includes('empresa_atual')) bindDynamicInput('dyn-empresa-atual', 'empresaAtual');
+    if (fields.includes('morador_atual')) bindDynamicInput('dyn-morador-atual', 'moradorAtual');
   }
 
   function bindDynamicInput(elId, key) {
@@ -741,21 +636,22 @@
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    elLabelDoc.innerHTML = `${isPJ ? 'CNPJ' : 'CPF'} <span class="badge-opt">Opcional</span>`;
-    elInputDoc.placeholder = isPJ ? '00.000.000/0000-00' : '000.000.000-00';
-    elLabelNome.textContent = isPJ ? 'Razão Social do Destinatário' : 'Nome Completo do Destinatário';
+    elLabelNome.textContent = isPJ ? 'Razão Social / Nome da Empresa' : 'Nome do Destinatário';
     elInputNome.placeholder = isPJ ? 'Ex.: Empresa Modelo Ltda' : 'Ex.: João Carlos da Silva';
   }
 
   function hydrateFormFromState() {
-    elInputProcesso.value = state.processo || '';
-    elInputDoc.value = state.documento || '';
+    elInputMandadoId.value = state.mandadoId || '';
     elInputNome.value = state.nome || '';
     elInputEndereco.value = state.endereco || '';
     elInputData.value = state.dataISO || utils.getTodayISO();
     elInputHora.value = state.horaHHMM || utils.getNowTimeHHMM();
+
+    if (!modelosApi.getById(state.modeloId)) {
+      const all = modelosApi.getAll();
+      state.modeloId = all.length ? all[0].id : '';
+    }
     elSelectModelo.value = state.modeloId || '';
-    elSelectTipoAto.value = state.tipoAto || 'Citação';
     elInputObs.value = state.observacoes || '';
     if (state.editorHtml) {
       elDocEditor.innerHTML = state.editorHtml;
@@ -868,25 +764,14 @@
     elNaturezaBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         state.natureza = btn.dataset.natureza;
-        state.documento = utils.maskDocumento(state.documento, state.natureza);
-        elInputDoc.value = state.documento;
         applyNaturezaUI();
         saveDraftState();
       });
     });
 
     // Inputs Passo 1
-    elInputProcesso.addEventListener('input', (e) => {
-      const masked = utils.maskCNJ(e.target.value);
-      e.target.value = masked;
-      state.processo = masked;
-      saveDraftState();
-    });
-
-    elInputDoc.addEventListener('input', (e) => {
-      const masked = utils.maskDocumento(e.target.value, state.natureza);
-      e.target.value = masked;
-      state.documento = masked;
+    elInputMandadoId.addEventListener('input', (e) => {
+      state.mandadoId = e.target.value;
       saveDraftState();
     });
 
@@ -926,11 +811,6 @@
     });
 
     // Passo 3
-    elSelectTipoAto.addEventListener('change', (e) => {
-      state.tipoAto = e.target.value;
-      saveDraftState();
-    });
-
     elInputObs.addEventListener('input', (e) => {
       state.observacoes = e.target.value;
       saveDraftState();

@@ -87,6 +87,12 @@
     return `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}/${p.year}`;
   }
 
+  function formatDatePontos(dateStr) {
+    const p = parseISODate(dateStr);
+    if (!p) return '[DD.MM.AAAA]';
+    return `${String(p.day).padStart(2, '0')}.${String(p.month).padStart(2, '0')}.${p.year}`;
+  }
+
   function getDatePartsExtenso(dateStr) {
     const p = parseISODate(dateStr);
     if (!p) {
@@ -115,17 +121,17 @@
   }
 
   /**
-   * Formata hora no padrão oficial jurídico: 08h30min ou 14h (com \u00A0 se prefixado)
+   * Formata hora no padrão oficial: 14h ou 14h30
    */
   function formatHoraOficial(timeStr) {
-    if (!timeStr || !/^\d{1,2}:\d{2}$/.test(timeStr)) return '[HORA]';
+    if (!timeStr || !/^\d{1,2}:\d{2}$/.test(timeStr)) return '[HHh]';
     const [hStr, mStr] = timeStr.split(':');
     const hh = String(parseInt(hStr, 10)).padStart(2, '0');
     const mm = parseInt(mStr, 10);
     if (mm === 0) {
       return `${hh}h`;
     }
-    return `${hh}h${String(mm).padStart(2, '0')}min`;
+    return `${hh}h${String(mm).padStart(2, '0')}`;
   }
 
   function formatAsHora(timeStr) {
@@ -236,8 +242,8 @@
     if (natureza === 'PJ') {
       return {
         artigo: 'a',
-        tratamento: 'a pessoa jurídica',
-        destinatario: 'a requerida',
+        tratamento: 'a empresa destinatária',
+        destinatario: 'a empresa destinatária',
         pronome: 'a mesma'
       };
     }
@@ -253,9 +259,8 @@
       'alice', 'beatriz', 'raquel', 'ester', 'ruth', 'rute', 'ines',
       'iris', 'isis', 'lilian', 'vivian', 'miriam', 'carmen', 'suelen',
       'karen', 'ellen', 'helen', 'ingrid', 'astrid', 'elis', 'thais',
-      'lais', 'liz', 'luiz' // luiz será tratado abaixo
+      'lais', 'liz'
     ]);
-    excecoesFem.delete('luiz');
 
     let isFem = false;
     if (excecoesFem.has(lower)) {
@@ -267,8 +272,8 @@
     }
 
     return isFem
-      ? { artigo: 'a', tratamento: 'a Sra.', destinatario: 'a destinatária', pronome: 'a mesma' }
-      : { artigo: 'o', tratamento: 'o Sr.', destinatario: 'o destinatário', pronome: 'o mesmo' };
+      ? { artigo: 'a', tratamento: 'a destinatária Sra.', destinatario: 'a destinatária Sra.', pronome: 'a mesma' }
+      : { artigo: 'o', tratamento: 'o destinatário Sr.', destinatario: 'o destinatário Sr.', pronome: 'o mesmo' };
   }
 
   /* ========================================================================
@@ -365,6 +370,7 @@
     parseCurrencyBRL,
     formatDateExtenso,
     formatDateNumerica,
+    formatDatePontos,
     getDatePartsExtenso,
     getTodayISO,
     getNowTimeHHMM,
