@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta id="meta-theme-color" name="theme-color" content="#FFFFFF" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <title>Raffael Reis • Oficial de Justiça</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=2.4" />
+</head>
+<body>
+
+  <!-- =========================================================
+       TELA 1 — CAPA INICIAL EDITORIAL (#landing-screen)
+       ========================================================= -->
+  <section id="landing-screen" class="screen screen--active" aria-label="Tela Inicial">
+    <button type="button" class="btn-icon-bare btn-theme-toggle btn-theme-float" data-theme-toggle title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+    </button>
+
+    <main class="landing-center">
+      <div class="landing-card">
+        <div class="landing-scale" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 7v33" />
+            <path d="M15 40h18" />
+            <path d="M19 37h10" />
+            <circle cx="24" cy="5.5" r="1.5" />
+            <path d="M9 14h30" />
+            <path d="M9 14L4.5 27h9L9 14Z" />
+            <path d="M4.5 27a4.5 4.5 0 0 0 9 0" />
+            <path d="M39 14l-4.5 13h9L39 14Z" />
+            <path d="M34.5 27a4.5 4.5 0 0 0 9 0" />
+          </svg>
+        </div>
+
+        <h1 class="landing-title">RAFFAEL REIS</h1>
+        <div class="landing-micro-rule" aria-hidden="true"></div>
+        <p class="landing-subtitle">Oficial de Justiça</p>
+
+        <button id="btn-start-system" type="button" class="btn-access">
+          <span class="btn-access-label">Acessar</span>
+          <span class="btn-access-arrow" aria-hidden="true">→</span>
+          <span class="btn-access-track" aria-hidden="true">
+            <span class="btn-access-fill"></span>
+          </span>
+        </button>
+      </div>
+    </main>
+
+    <footer class="editorial-footer">
+      <div class="editorial-rule" aria-hidden="true"></div>
+      <div class="editorial-credit">
+        <img src="./assets/bandeira-amapa.png" alt="Bandeira do Amapá" class="amapa-flag" width="16" height="11" />
+        <span class="editorial-signature">Made in Amapá • por Igor Dias</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       TELA 2 — TRANSIÇÃO / CARREGAMENTO ANIMADO (#splash-screen)
+       ========================================================= -->
+  <section id="splash-screen" class="screen" aria-label="Carregando sistema" aria-hidden="true">
+    <div class="splash-center">
+      <svg id="splash-scale-svg" class="splash-scale-svg" width="84" height="84" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="draw-path p-1" d="M24 7v33" />
+        <path class="draw-path p-2" d="M15 40h18" />
+        <path class="draw-path p-2" d="M19 37h10" />
+        <circle class="draw-path p-3" cx="24" cy="5.5" r="1.5" />
+        <path class="draw-path p-3" d="M9 14h30" />
+        <path class="draw-path p-4" d="M9 14L4.5 27h9L9 14Z" />
+        <path class="draw-path p-5" d="M4.5 27a4.5 4.5 0 0 0 9 0" />
+        <path class="draw-path p-4" d="M39 14l-4.5 13h9L39 14Z" />
+        <path class="draw-path p-5" d="M34.5 27a4.5 4.5 0 0 0 9 0" />
+      </svg>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TELA 3 — ACESSO RESTRITO / PIN (#pin-screen)
+       ========================================================= -->
+  <section id="pin-screen" class="screen" aria-label="Acesso Restrito" aria-hidden="true">
+    <main class="landing-center">
+      <div class="pin-card">
+        <div class="pin-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </div>
+        <h2 class="pin-title">Acesso Restrito</h2>
+        <p class="pin-subtitle">Digite o código PIN de 6 dígitos para continuar</p>
+
+        <div id="pin-inputs" class="pin-inputs" role="group" aria-label="Código PIN de 6 dígitos">
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" autocomplete="off" aria-label="Dígito 1" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" autocomplete="off" aria-label="Dígito 2" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" autocomplete="off" aria-label="Dígito 3" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" autocomplete="off" aria-label="Dígito 4" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" autocomplete="off" aria-label="Dígito 5" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" autocomplete="off" aria-label="Dígito 6" />
+        </div>
+
+        <p id="pin-error" class="pin-error" aria-live="polite"></p>
+
+        <div class="pin-actions">
+          <button id="btn-pin-confirm" type="button" class="btn btn-primary btn-pin-confirm">
+            Confirmar Acesso
+          </button>
+          <button id="btn-pin-back" type="button" class="btn btn-ghost btn-sm">
+            ← Voltar ao Início
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="editorial-footer">
+      <div class="editorial-rule" aria-hidden="true"></div>
+      <div class="editorial-credit">
+        <img src="./assets/bandeira-amapa.png" alt="Bandeira do Amapá" class="amapa-flag" width="16" height="11" />
+        <span class="editorial-signature">Made in Amapá • por Igor Dias</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       TELA 4 — BANCADA DE TRABALHO (#workbench-screen)
+       ========================================================= -->
+  <section id="workbench-screen" class="screen" aria-label="Bancada de Trabalho" aria-hidden="true">
+    <!-- Topbar fixa -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-back-home" type="button" class="btn-ghost-sm" title="Sair para a tela inicial">
+          <span aria-hidden="true">←</span> Sair
+        </button>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <span class="topbar-title-editorial">Sistema de Mandados</span>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="btn-icon-bare btn-theme-toggle" data-theme-toggle title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+        <button id="btn-open-settings" type="button" class="btn-icon-bare btn-gear-bare" title="Configurações" aria-label="Configurações">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Grid principal de 2 colunas -->
+    <div class="workbench-shell">
+      <div class="workbench-grid">
+
+        <!-- COLUNA ESQUERDA: FORMULÁRIO GUIADO -->
+        <section class="panel panel-form" aria-label="Formulário da Diligência">
+          <div class="panel-header stepper-header">
+            <div class="stepper-tabs" role="tablist" aria-label="Etapas do preenchimento">
+              <button type="button" class="step-tab is-active" data-step="1" role="tab" aria-selected="true">
+                <span class="step-num">1</span>
+                <span class="step-label">Mandado</span>
+              </button>
+              <button type="button" class="step-tab" data-step="2" role="tab" aria-selected="false">
+                <span class="step-num">2</span>
+                <span class="step-label">Ato &amp; Desfecho</span>
+              </button>
+              <button type="button" class="step-tab" data-step="3" role="tab" aria-selected="false">
+                <span class="step-num">3</span>
+                <span class="step-label">Revisão</span>
+              </button>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="stepper-progress" class="progress-bar" style="width: 33.33%;"></div>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <!-- PASSO 1 -->
+            <div class="step-pane is-active" data-step-pane="1">
+              <div class="field-group">
+                <span class="field-label">Natureza da Parte</span>
+                <div class="segmented" role="radiogroup" aria-label="Natureza da Parte">
+                  <button type="button" class="segmented-btn is-active" data-natureza="PF" aria-pressed="true">Pessoa Física (CPF)</button>
+                  <button type="button" class="segmented-btn" data-natureza="PJ" aria-pressed="false">Pessoa Jurídica (CNPJ)</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="input-processo" class="field-label">Nº do Processo (CNJ) <span class="badge-opt">Opcional</span></label>
+                  <input id="input-processo" type="text" class="input" placeholder="0000000-00.0000.0.00.0000" maxlength="25" autocomplete="off" />
+                </div>
+                <div class="field-group">
+                  <label for="input-documento" id="label-documento" class="field-label">CPF <span class="badge-opt">Opcional</span></label>
+                  <input id="input-documento" type="text" class="input" placeholder="000.000.000-00" maxlength="18" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="input-nome" id="label-nome" class="field-label">Nome Completo do Destinatário</label>
+                <input id="input-nome" type="text" class="input" placeholder="Ex.: João Carlos da Silva" autocomplete="off" />
+              </div>
+
+              <div class="field-group">
+                <label for="input-endereco" class="field-label">Endereço da Diligência</label>
+                <input id="input-endereco" type="text" class="input" placeholder="Rua, nº, complemento, bairro, cidade/UF" autocomplete="off" />
+              </div>
+
+              <div class="field-row field-row-datetime">
+                <div class="field-group">
+                  <label for="input-data" class="field-label">Data da Diligência</label>
+                  <input id="input-data" type="date" class="input" />
+                </div>
+                <div class="field-group">
+                  <label for="input-hora" class="field-label">Hora</label>
+                  <input id="input-hora" type="time" class="input" />
+                </div>
+                <div class="field-group field-group-btn">
+                  <label class="field-label" aria-hidden="true">&nbsp;</label>
+                  <button id="btn-set-now" type="button" class="btn btn-secondary btn-now">Agora</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 2 -->
+            <div class="step-pane" data-step-pane="2">
+              <div class="field-group">
+                <label for="select-modelo" class="field-label">Hipótese / Modelo de Diligência</label>
+                <select id="select-modelo" class="select"></select>
+                <p id="modelo-desc" class="helper-text"></p>
+              </div>
+
+              <!-- Campos Condicionais Dinâmicos -->
+              <div id="dynamic-fields-container" class="dynamic-fields"></div>
+            </div>
+
+            <!-- PASSO 3 -->
+            <div class="step-pane" data-step-pane="3">
+              <div class="field-group">
+                <label for="select-tipo-ato" class="field-label">Tipo de Ato</label>
+                <select id="select-tipo-ato" class="select"></select>
+              </div>
+
+              <div class="field-group">
+                <label for="input-observacoes" class="field-label">Observações Adicionais da Diligência <span class="badge-opt">Opcional</span></label>
+                <textarea id="input-observacoes" class="textarea" rows="5" placeholder="Informações complementares que devam constar no corpo da certidão ou auto (ex.: características do imóvel, telefone informado, detalhes relevantes)..."></textarea>
+              </div>
+
+              <div class="summary-card">
+                <div class="summary-card-title">Resumo Rápido</div>
+                <dl id="step3-summary" class="summary-list"></dl>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <button id="btn-step-prev" type="button" class="btn btn-secondary" disabled>
+              ← Anterior
+            </button>
+            <div class="footer-actions-right">
+              <button id="btn-new-mandado" type="button" class="btn btn-ghost">Novo Mandado</button>
+              <button id="btn-step-next" type="button" class="btn btn-primary">Próximo →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUNA DIREITA: PRÉVIA DO DOCUMENTO -->
+        <section class="panel panel-preview" aria-label="Prévia do Documento Gerado">
+          <div class="panel-header preview-header">
+            <div class="preview-title-wrap">
+              <h2 class="panel-title">Documento Gerado</h2>
+              <span id="doc-type-badge" class="doc-badge">CERTIDÃO</span>
+            </div>
+            <span id="preview-status" class="preview-status">Pronto para o PJe</span>
+          </div>
+
+          <!-- Faixa de Auditoria -->
+          <div id="audit-banner" class="audit-banner is-hidden" role="alert">
+            <div class="audit-banner-title">Atenção na revisão formal</div>
+            <ul id="audit-list" class="audit-list"></ul>
+          </div>
+
+          <div class="panel-body preview-body">
+            <div
+              id="doc-editor"
+              class="doc-editor"
+              contenteditable="true"
+              spellcheck="true"
+              aria-label="Editor da Certidão ou Auto"
+              data-placeholder="Preencha os dados ao lado e clique em Gerar Certidão para visualizar e editar o texto oficial..."
+            ></div>
+          </div>
+
+          <div class="panel-footer">
+            <button id="btn-clear-editor" type="button" class="btn btn-ghost">Limpar texto</button>
+            <button id="btn-copy-pje" type="button" class="btn btn-primary btn-copy">
+              Copiar para o PJe
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <footer class="editorial-footer editorial-footer--compact">
+      <div class="editorial-rule" aria-hidden="true"></div>
+      <div class="editorial-credit">
+        <img src="./assets/bandeira-amapa.png" alt="Bandeira do Amapá" class="amapa-flag" width="16" height="11" />
+        <span class="editorial-signature">Made in Amapá • por Igor Dias</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       MODAL DE CONFIGURAÇÕES DO OFICIAL
+       ========================================================= -->
+  <div id="settings-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settings-modal-title" class="modal-title">Configurações</h3>
+        <button id="btn-close-settings" type="button" class="btn-icon-close" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="cfg-nome" class="field-label">Nome do Oficial</label>
+          <input id="cfg-nome" type="text" class="input" />
+        </div>
+        <div class="field-group">
+          <label for="cfg-cargo" class="field-label">Cargo Completo</label>
+          <input id="cfg-cargo" type="text" class="input" />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="cfg-matricula" class="field-label">Matrícula <span class="badge-opt">Opcional</span></label>
+            <input id="cfg-matricula" type="text" class="input" placeholder="Ex.: 12345" />
+          </div>
+          <div class="field-group">
+            <label for="cfg-comarca" class="field-label">Comarca / UF Padrão</label>
+            <input id="cfg-comarca" type="text" class="input" placeholder="Ex.: Macapá/AP" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="cfg-juizo" class="field-label">Juízo / Central de Mandados <span class="badge-opt">Opcional</span></label>
+          <input id="cfg-juizo" type="text" class="input" placeholder="Ex.: Central de Mandados" />
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="field-group">
+          <label for="cfg-new-pin" class="field-label">Alterar Código PIN (6 dígitos) <span class="badge-opt">Opcional</span></label>
+          <input id="cfg-new-pin" type="password" inputmode="numeric" maxlength="6" class="input" placeholder="Digite 6 números para alterar o PIN" autocomplete="new-password" />
+          <p id="cfg-pin-feedback" class="helper-text"></p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-clear-session" type="button" class="btn btn-ghost-danger">Limpar rascunho salvo</button>
+        <div class="footer-actions-right">
+          <button id="btn-cancel-settings" type="button" class="btn btn-secondary">Cancelar</button>
+          <button id="btn-save-settings" type="button" class="btn btn-primary">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts com versionamento -->
+  <script src="./js/default_data.js?v=2.4"></script>
+  <script src="./js/utils.js?v=2.4"></script>
+  <script src="./modelos/catalogo_modelos.js?v=2.4"></script>
+  <script src="./modelos/citacao_intimacao.js?v=2.4"></script>
+  <script src="./modelos/diligencias_negativas.js?v=2.4"></script>
+  <script src="./modelos/penhora_avaliacao.js?v=2.4"></script>
+  <script src="./modelos/busca_constatacao.js?v=2.4"></script>
+  <script src="./js/manual_prompt.js?v=2.4"></script>
+  <script src="./js/app.js?v=2.4"></script>
+</body>
+</html>
