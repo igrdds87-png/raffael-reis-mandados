@@ -38,8 +38,8 @@
       docTitle: 'CERTIDÃO',
       fields: ['dilig_neg'],
       buildBody(ctx) {
-        const morador = (ctx.dyn.moradorInterlocutor || '').trim() || '[INTERLOCUTOR_MORADOR]';
-        const decl = (ctx.dyn.declaracaoExata || '').trim() || '[DECLARACAO_EXATA]';
+        const morador = ctx.utils.trimTrailingDots(ctx.dyn.moradorInterlocutor) || '[INTERLOCUTOR_MORADOR]';
+        const decl = ctx.utils.trimTrailingDots(ctx.dyn.declaracaoExata) || '[DECLARACAO_EXATA]';
         const horaFim = ctx.dyn.horaEncerramento
           ? ctx.utils.formatHoraOficial(ctx.dyn.horaEncerramento)
           : ctx.horaOficial;

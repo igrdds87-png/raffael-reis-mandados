@@ -244,6 +244,8 @@
         artigo: 'a',
         destinatario: 'a destinatária',
         executado: 'a executada',
+        doExecutado: 'da executada',
+        aoExecutado: 'à executada',
         pronome: 'a mesma'
       };
     }
@@ -272,8 +274,8 @@
     }
 
     return isFem
-      ? { artigo: 'a', destinatario: 'a destinatária', executado: 'a executada', pronome: 'ela' }
-      : { artigo: 'o', destinatario: 'o destinatário', executado: 'o executado', pronome: 'ele' };
+      ? { artigo: 'a', destinatario: 'a destinatária', executado: 'a executada', doExecutado: 'da executada', aoExecutado: 'à executada', pronome: 'ela' }
+      : { artigo: 'o', destinatario: 'o destinatário', executado: 'o executado', doExecutado: 'do executado', aoExecutado: 'ao executado', pronome: 'ele' };
   }
 
   /* ========================================================================

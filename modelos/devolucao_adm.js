@@ -16,11 +16,14 @@
       docTitle: 'CERTIDÃO',
       fields: ['dev_zona'],
       buildBody(ctx) {
-        const zona = (ctx.dyn.zonaTerritorial || '').trim() || '[ZONA]';
-        const comarca = (ctx.dyn.comarcaZona || '').trim();
+        const zonaRaw = ctx.utils.trimTrailingDots(ctx.dyn.zonaTerritorial);
+        const zonaTexto = zonaRaw
+          ? (/^zona\b/i.test(zonaRaw) ? zonaRaw : `zona ${zonaRaw}`)
+          : 'zona [ZONA]';
+        const comarca = ctx.utils.trimTrailingDots(ctx.dyn.comarcaZona);
         const comTrecho = comarca ? ` (${comarca})` : '';
         return [
-          `Respeitosamente devolvo o presente mandado Id ${ctx.mandadoId} ao Distribuidor da Central de Mandados para fins de redistribuição à zona ${zona}${comTrecho}, tendo em vista que o endereço indicado (${ctx.endereco}) pertence à referida zona territorial.`
+          `Respeitosamente devolvo o presente mandado Id ${ctx.mandadoId} ao Distribuidor da Central de Mandados para fins de redistribuição à ${zonaTexto}${comTrecho}, tendo em vista que o endereço indicado (${ctx.endereco}) pertence à referida zona territorial.`
         ];
       }
     },

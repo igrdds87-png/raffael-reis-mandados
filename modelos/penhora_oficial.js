@@ -112,7 +112,7 @@
 
         return [
           `Certifico que, após diligências anteriores nos dias ${datasAnt} em que o imóvel encontrava-se fechado, compareci no dia ${ctx.dataPontos}, às ${ctx.horaOficial}, ao endereço ${ctx.endereco}, em cumprimento ao mandado Id ${ctx.mandadoId}, para efetivação da ordem de **ARROMBAMENTO** na presença do(a) Oficial(a) de Justiça acompanhante ${oficialAcomp}, dos advogados do exequente (${advExeq}) e de profissional chaveiro.`,
-          `Realizada a abertura do imóvel sem danos, procedi à vistoria interna com registro de ${qtdFotos} fotografias, efetuando a penhora do bem e posteriormente o trancamento regular do imóvel. Colhi a assinatura de contrafé da testemunha vizinha ${testViz} e dei ciência telefônica a ${ctx.executado} **${ctx.nome}** através do número ${telExec}.`,
+          `Realizada a abertura do imóvel sem danos, procedi à vistoria interna com registro de ${qtdFotos} fotografias, efetuando a penhora do bem e posteriormente o trancamento regular do imóvel. Colhi a assinatura de contrafé da testemunha vizinha ${testViz} e dei ciência telefônica ${ctx.aoExecutado} **${ctx.nome}** através do número ${telExec}.`,
           `Deixei de promover a averbação em razão da ausência de matrícula informada nos autos e deixei de nomear depositário fiel por encontrar-se o imóvel desocupado. Seguem anexos: 1) Registro fotográfico (${qtdFotos} fotos); 2) Cópia do recibo/contrafé; 3) Auto de Penhora. Devolvo o mandado devidamente cumprido.`
         ];
       }
@@ -160,7 +160,7 @@
         const rep = (ctx.dyn.repOrgao || '').trim() || '[REPRESENTANTE]';
         const cargo = (ctx.dyn.repCargo || '').trim();
         const obj = (ctx.dyn.objetoRetencao || '').trim() || '[OBJETO_RETENCAO]';
-        const cargoTrecho = cargo ? `, ${cargo}` : '';
+        const cargoTrecho = cargo ? `, ${cargo},` : '';
 
         return [
           `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, **INTIMEI** a destinatária **${ctx.nome}** por meio de ${rep}${cargoTrecho} para promover a retenção de créditos (${obj}) em benefício das partes executadas, que ficou ciente, assinou recibo e aceitou contrafé. Assim, devolvo o mandado devidamente cumprido.`
@@ -182,11 +182,11 @@
         const cargo = (ctx.dyn.repCargo || '').trim();
         const cpf = (ctx.dyn.repCpf || '').trim();
         const obj = (ctx.dyn.objetoOrdem || '').trim() || 'comprovação dos depósitos/desconto salarial';
-        const cargoTrecho = cargo ? `, ${cargo}` : '';
-        const cpfTrecho = cpf ? `, CPF nº ${cpf}` : '';
+        const qualif = [cargo, cpf ? `CPF nº ${cpf}` : ''].filter(Boolean).join(', ');
+        const qualifTrecho = qualif ? `, ${qualif},` : '';
 
         return [
-          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, **INTIMEI** a destinatária **${ctx.nome}** por meio de ${rep}${cargoTrecho}${cpfTrecho} acerca do inteiro teor do mandado (${obj}), que ficou ciente, assinou recibo e aceitou contrafé. Assim, devolvo o mandado devidamente cumprido.`
+          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, **INTIMEI** a destinatária **${ctx.nome}** por meio de ${rep}${qualifTrecho} acerca do inteiro teor do mandado (${obj}), que ficou ciente, assinou recibo e aceitou contrafé. Assim, devolvo o mandado devidamente cumprido.`
         ];
       }
     },
@@ -231,7 +231,7 @@
       buildBody(ctx) {
         const datas = (ctx.dyn.datasTentativas || '').trim() || '[DATAS_TENTATIVAS]';
         return [
-          `Certifico que nos dias ${datas}, em horários diferentes, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. Todavia, em todas as oportunidades não fui atendido por ninguém. Desse modo, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que nos dias ${datas}, em horários diferentes, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. Todavia, em todas as oportunidades não fui atendido por ninguém. Desse modo, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },
@@ -268,7 +268,7 @@
         const razao = (ctx.dyn.empresaAtualRazao || '').trim() || '[RAZAO_SOCIAL_ATUAL]';
         const cnpj = (ctx.dyn.empresaAtualCnpj || '').trim() || '[CNPJ_ATUAL]';
         return [
-          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, constatei que atua empresa diversa, qual seja, **${razao}**, CNPJ nº ${cnpj}, impossibilitando a penhora do "fluxo de caixa" ou de bens no endereço por ausência de decisão jurisdicional declarando "sucessão empresarial". Desse modo, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, constatei que atua empresa diversa, qual seja, **${razao}**, CNPJ nº ${cnpj}, impossibilitando a penhora do "fluxo de caixa" ou de bens no endereço por ausência de decisão jurisdicional declarando "sucessão empresarial". Desse modo, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },
@@ -287,7 +287,7 @@
         const obsInt = (ctx.dyn.obsBensInterior || '').trim();
         const extra = obsInt ? ` Observou-se ainda: ${obsInt}.` : '';
         return [
-          `Certifico que nos dias ${datas}, em horários diversos, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. Em todas as oportunidades, o imóvel encontrava-se fechado, sem fachada e sem funcionários.${extra} Desse modo, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que nos dias ${datas}, em horários diversos, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. Em todas as oportunidades, o imóvel encontrava-se fechado, sem fachada e sem funcionários.${extra} Desse modo, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },
@@ -319,10 +319,10 @@
       docTitle: 'CERTIDÃO',
       fields: ['pen_art836'],
       buildBody(ctx) {
-        const bens = (ctx.dyn.bensEncontrados || '').trim() || '[BENS_ENCONTRADOS]';
+        const bens = ctx.utils.trimTrailingDots(ctx.dyn.bensEncontrados) || '[BENS_ENCONTRADOS]';
         const valExec = (ctx.dyn.valorExecucao || '').trim() || '[VALOR_EXECUCAO]';
         return [
-          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, encontrei apenas ${bens}, bens de baixo valor venal, insuficientes para garantir o débito exequendo de R$ ${valExec}. Desse modo, com fundamento no **art. 836, caput, do Código de Processo Civil**, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, encontrei apenas ${bens}, bens de baixo valor venal, insuficientes para garantir o débito exequendo de R$ ${valExec}. Desse modo, com fundamento no **art. 836, caput, do Código de Processo Civil**, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },
@@ -339,7 +339,7 @@
       buildBody(ctx) {
         const valExec = (ctx.dyn.valorExecucao || '').trim() || '[VALOR_EXECUCAO]';
         return [
-          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, encontrei apenas utensílios domésticos que guarnecem o lar, insuficientes frente ao débito de R$ ${valExec}. Desse modo, com fundamento no **art. 833, II, c/c art. 836, caput, ambos do Código de Processo Civil**, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, encontrei apenas utensílios domésticos que guarnecem o lar, insuficientes frente ao débito de R$ ${valExec}. Desse modo, com fundamento no **art. 833, II, c/c art. 836, caput, ambos do Código de Processo Civil**, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },
@@ -356,7 +356,7 @@
       buildBody(ctx) {
         const datas = (ctx.dyn.datasTentativas || '').trim() || '[DATAS_TENTATIVAS]';
         return [
-          `Certifico que nos dias ${datas}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, constatei imóvel fechado, com aspecto de abandono e sem funcionamento empresarial. Desse modo, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que nos dias ${datas}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. No local, constatei imóvel fechado, com aspecto de abandono e sem funcionamento empresarial. Desse modo, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },
@@ -374,7 +374,7 @@
         const num = (ctx.dyn.numeracaoNaoLocalizada || '').trim() || '[NUMERACAO]';
         const fant = (ctx.dyn.nomeFantasia || '').trim() || '[NOME_FANTASIA]';
         return [
-          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. Todavia, após percorrer toda a extensão da via, não localizei a numeração "${num}" nem referência ao nome fantasia "${fant}". Desse modo, **DEIXEI DE PENHORAR** bens de ${ctx.executado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
+          `Certifico que no dia ${ctx.dataPontos}, por volta das ${ctx.horaOficial}, em cumprimento ao mandado Id ${ctx.mandadoId}, compareci ao endereço ${ctx.endereco}. Todavia, após percorrer toda a extensão da via, não localizei a numeração "${num}" nem referência ao nome fantasia "${fant}". Desse modo, **DEIXEI DE PENHORAR** bens ${ctx.doExecutado} **${ctx.nome}**. Assim, devolvo o mandado para deliberação superior do juízo.`
         ];
       }
     },

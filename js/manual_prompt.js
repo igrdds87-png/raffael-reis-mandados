@@ -44,6 +44,8 @@
       artigo: genero.artigo,
       destinatario: genero.destinatario,
       executado: genero.executado,
+      doExecutado: genero.doExecutado,
+      aoExecutado: genero.aoExecutado,
       pronome: genero.pronome,
       dyn: state.dynamic || {},
       oficial: {
