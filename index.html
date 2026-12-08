@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=4.1" />
+  <link rel="stylesheet" href="./style.css?v=4.5" />
 </head>
 <body>
 
@@ -321,9 +321,24 @@
 
           <div class="panel-footer">
             <button id="btn-clear-editor" type="button" class="btn btn-ghost">Limpar texto</button>
-            <button id="btn-copy-pje" type="button" class="btn btn-primary btn-copy">
-              Copiar para o PJe
-            </button>
+            <div class="preview-footer-actions">
+              <div class="pdf-dropdown-wrap">
+                <div id="pdf-popover" class="pdf-popover is-hidden" role="menu" aria-label="Opções de exportação PDF">
+                  <button id="btn-pdf-download" type="button" class="pdf-popover-item" role="menuitem">
+                    Baixar PDF
+                  </button>
+                  <button id="btn-pdf-email" type="button" class="pdf-popover-item" role="menuitem">
+                    Enviar PDF por E-mail
+                  </button>
+                </div>
+                <button id="btn-export-pdf" type="button" class="btn btn-pdf" aria-haspopup="true" aria-expanded="false">
+                  Exportar PDF
+                </button>
+              </div>
+              <button id="btn-copy-pje" type="button" class="btn btn-primary btn-copy">
+                Copiar para o PJe
+              </button>
+            </div>
           </div>
         </section>
 
@@ -392,15 +407,18 @@
     </div>
   </div>
 
+  <!-- jsPDF (PDF vetorial client-side) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
   <!-- Scripts com versionamento -->
-  <script src="./js/default_data.js?v=4.4"></script>
-  <script src="./js/utils.js?v=4.4"></script>
-  <script src="./modelos/catalogo_modelos.js?v=4.4"></script>
-  <script src="./modelos/comunicacao.js?v=4.4"></script>
-  <script src="./modelos/penhora_oficial.js?v=4.4"></script>
-  <script src="./modelos/diligencia.js?v=4.4"></script>
-  <script src="./modelos/devolucao_adm.js?v=4.4"></script>
-  <script src="./js/manual_prompt.js?v=4.4"></script>
-  <script src="./js/app.js?v=4.4"></script>
+  <script src="./js/default_data.js?v=4.5"></script>
+  <script src="./js/utils.js?v=4.5"></script>
+  <script src="./modelos/catalogo_modelos.js?v=4.5"></script>
+  <script src="./modelos/comunicacao.js?v=4.5"></script>
+  <script src="./modelos/penhora_oficial.js?v=4.5"></script>
+  <script src="./modelos/diligencia.js?v=4.5"></script>
+  <script src="./modelos/devolucao_adm.js?v=4.5"></script>
+  <script src="./js/manual_prompt.js?v=4.5"></script>
+  <script src="./js/app.js?v=4.5"></script>
 </body>
 </html>

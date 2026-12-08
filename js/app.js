@@ -431,6 +431,10 @@
   const elDocEditor = document.getElementById('doc-editor');
   const elBtnClearEditor = document.getElementById('btn-clear-editor');
   const elBtnCopyPje = document.getElementById('btn-copy-pje');
+  const elBtnExportPdf = document.getElementById('btn-export-pdf');
+  const elPdfPopover = document.getElementById('pdf-popover');
+  const elBtnPdfDownload = document.getElementById('btn-pdf-download');
+  const elBtnPdfEmail = document.getElementById('btn-pdf-email');
 
   // Modal Configurações
   const elModal = document.getElementById('settings-modal');
@@ -1282,6 +1286,120 @@
   }
 
   /* ========================================================================
+     EXPORTAR PDF (jsPDF A4 vetorial — Baixar ou Enviar por E-mail)
+     ======================================================================== */
+  function closePdfPopover() {
+    if (!elPdfPopover) return;
+    elPdfPopover.classList.add('is-hidden');
+    if (elBtnExportPdf) elBtnExportPdf.setAttribute('aria-expanded', 'false');
+  }
+
+  function gerarDocumentoPDF() {
+    const plainText = (elDocEditor.innerText || '').trim().replace(/\.{2,}/g, '.');
+    if (!plainText) {
+      alert('Gere ou escreva o documento antes de exportar o PDF.');
+      return null;
+    }
+
+    const jspdfLib = global.jspdf && global.jspdf.jsPDF;
+    if (!jspdfLib) {
+      alert('Biblioteca jsPDF não carregada. Verifique sua conexão e tente novamente.');
+      return null;
+    }
+
+    const doc = new jspdfLib({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const pageW = 210;
+    const pageH = 297;
+    const margin = 25;
+    const maxW = pageW - margin * 2;
+    const lineHeight = 6.35; // ~1.5x para 12pt
+
+    const paragraphs = plainText
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    let y = margin;
+
+    paragraphs.forEach((para, idx) => {
+      const isTitle = idx === 0 && para === para.toUpperCase() && para.length <= 60;
+      if (isTitle) {
+        doc.setFont('times', 'bold');
+        doc.setFontSize(13);
+        const lines = doc.splitTextToSize(para, maxW);
+        lines.forEach((line) => {
+          if (y + lineHeight > pageH - margin) {
+            doc.addPage();
+            y = margin;
+          }
+          doc.text(line, pageW / 2, y, { align: 'center' });
+          y += lineHeight;
+        });
+        y += 4;
+      } else {
+        doc.setFont('times', 'normal');
+        doc.setFontSize(12);
+        const lines = doc.splitTextToSize(para, maxW);
+        lines.forEach((line) => {
+          if (y + lineHeight > pageH - margin) {
+            doc.addPage();
+            y = margin;
+          }
+          doc.text(line, margin, y);
+          y += lineHeight;
+        });
+        y += 3.5;
+      }
+    });
+
+    const rawId = (state.mandadoId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    const fileName = rawId ? `Certidao_Mandado_${rawId}.pdf` : 'Certidao_Mandado.pdf';
+
+    return { doc, fileName, plainText, rawId };
+  }
+
+  function handleDownloadPDF() {
+    closePdfPopover();
+    const res = gerarDocumentoPDF();
+    if (!res) return;
+    res.doc.save(res.fileName);
+  }
+
+  async function handleSendPdfByEmail() {
+    closePdfPopover();
+    const res = gerarDocumentoPDF();
+    if (!res) return;
+
+    const subject = res.rawId
+      ? `Certidão - Mandado ${res.rawId}`
+      : 'Certidão - Mandado';
+
+    try {
+      const pdfBlob = res.doc.output('blob');
+      const file = new File([pdfBlob], res.fileName, { type: 'application/pdf' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: subject,
+          text: res.plainText,
+          files: [file]
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+
+    // Fallback para computador: baixa o PDF e abre Gmail Web com assunto e texto preenchidos
+    res.doc.save(res.fileName);
+    const gmailUrl =
+      'https://mail.google.com/mail/?view=cm&fs=1' +
+      '&su=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(res.plainText);
+    window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  /* ========================================================================
      EVENTOS
      ======================================================================== */
   function bindEvents() {
@@ -1301,8 +1419,11 @@
         e.preventDefault();
         startSystemFlow();
       }
-      if (e.key === 'Escape' && !elModal.classList.contains('is-hidden')) {
-        closeSettingsModal();
+      if (e.key === 'Escape') {
+        if (!elModal.classList.contains('is-hidden')) {
+          closeSettingsModal();
+        }
+        closePdfPopover();
       }
     });
 
@@ -1430,6 +1551,34 @@
     });
 
     elBtnCopyPje.addEventListener('click', copyForPJe);
+
+    // Exportar PDF (Popover + ações)
+    if (elBtnExportPdf && elPdfPopover) {
+      elBtnExportPdf.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !elPdfPopover.classList.contains('is-hidden');
+        if (isOpen) {
+          closePdfPopover();
+        } else {
+          elPdfPopover.classList.remove('is-hidden');
+          elBtnExportPdf.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!elPdfPopover.classList.contains('is-hidden') && !elPdfPopover.contains(e.target) && e.target !== elBtnExportPdf) {
+          closePdfPopover();
+        }
+      });
+    }
+
+    if (elBtnPdfDownload) {
+      elBtnPdfDownload.addEventListener('click', handleDownloadPDF);
+    }
+
+    if (elBtnPdfEmail) {
+      elBtnPdfEmail.addEventListener('click', handleSendPdfByEmail);
+    }
 
     // Modal Configurações
     document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
