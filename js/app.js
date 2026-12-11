@@ -1411,33 +1411,98 @@
   }
 
   /* ========================================================================
-     EXPORTAR WORD (.doc compatível com MS Word / LibreOffice / Google Docs)
+     EXPORTAR WORD (.doc em formato RTF nativo — abre sem avisos no MS Word)
      ======================================================================== */
+  function escapeRtfText(str) {
+    let out = '';
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      const code = str.charCodeAt(i);
+      if (ch === '\\' || ch === '{' || ch === '}') {
+        out += '\\' + ch;
+      } else if (code === 10) {
+        out += '\\line ';
+      } else if (code > 127) {
+        out += '\\u' + code + '?';
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function nodeToRtf(node) {
+    if (node.nodeType === 3) {
+      return escapeRtfText(node.nodeValue || '');
+    }
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'BR') return '\\line ';
+    let inner = '';
+    node.childNodes.forEach((child) => {
+      inner += nodeToRtf(child);
+    });
+    if (tag === 'STRONG' || tag === 'B') {
+      return `{\\b ${inner}}`;
+    }
+    if (tag === 'EM' || tag === 'I') {
+      return `{\\i ${inner}}`;
+    }
+    return inner;
+  }
+
   function gerarDocumentoWord() {
-    const htmlBody = (elDocEditor.innerHTML || '').trim().replace(/\.{2,}/g, '.');
     const plainText = (elDocEditor.innerText || '').trim().replace(/\.{2,}/g, '.');
     if (!plainText) {
       alert('Gere ou escreva o documento antes de exportar o Word.');
       return null;
     }
 
-    const docHtml = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:w="urn:schemas-microsoft-com:office:word"
-      xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-  <meta charset="utf-8" />
-  <style>
-    @page { size: A4; margin: 2.5cm; }
-    body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000000; }
-    p { margin: 0 0 12pt 0; text-align: justify; }
-    p.doc-title { text-align: center; font-weight: bold; font-size: 13pt; margin-bottom: 16pt; }
-  </style>
-</head>
-<body>${htmlBody}</body>
-</html>`;
+    const rtfParagraphs = [];
+    const children = Array.from(elDocEditor.childNodes);
+    const hasBlockElements = children.some(
+      (n) => n.nodeType === 1 && (n.tagName === 'P' || n.tagName === 'DIV')
+    );
 
-    const wordBlob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+    if (hasBlockElements) {
+      children.forEach((node) => {
+        if (node.nodeType === 1 && (node.tagName === 'P' || node.tagName === 'DIV')) {
+          const content = nodeToRtf(node).trim().replace(/\.{2,}/g, '.');
+          if (!content) return;
+          if (node.classList && node.classList.contains('doc-title')) {
+            rtfParagraphs.push(`\\pard\\qc\\sa240\\sl360\\slmult1{\\b\\fs26 ${content}}\\par`);
+          } else if (node.classList && node.classList.contains('doc-signature')) {
+            rtfParagraphs.push(`\\pard\\qc\\sb240\\sa120\\sl360\\slmult1\\fs24 ${content}\\par`);
+          } else {
+            rtfParagraphs.push(`\\pard\\qj\\sa180\\sl360\\slmult1\\fs24 ${content}\\par`);
+          }
+        }
+      });
+    } else {
+      plainText
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .forEach((p, idx) => {
+          const esc = escapeRtfText(p);
+          if (idx === 0 && p === p.toUpperCase() && p.length <= 60) {
+            rtfParagraphs.push(`\\pard\\qc\\sa240\\sl360\\slmult1{\\b\\fs26 ${esc}}\\par`);
+          } else {
+            rtfParagraphs.push(`\\pard\\qj\\sa180\\sl360\\slmult1\\fs24 ${esc}\\par`);
+          }
+        });
+    }
+
+    // A4 (11906 x 16838 twips), margens 2.5cm (1417 twips), Times New Roman
+    const rtfDoc =
+      '{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\n' +
+      '{\\fonttbl{\\f0\\froman\\fcharset0 Times New Roman;}}\n' +
+      '\\paperw11906\\paperh16838\\margl1417\\margr1417\\margt1417\\margb1417\n' +
+      '\\viewkind1\\uc1\\f0\\fs24\n' +
+      rtfParagraphs.join('\n') +
+      '\n}';
+
+    const wordBlob = new Blob([rtfDoc], { type: 'application/rtf' });
     const rawId = (state.mandadoId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
     const fileName = rawId ? `Certidao_Mandado_${rawId}.doc` : 'Certidao_Mandado.doc';
 
