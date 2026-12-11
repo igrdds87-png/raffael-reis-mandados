@@ -407,6 +407,7 @@
   const elBlockResultado = document.getElementById('block-resultado');
   const elResultadoBtns = document.querySelectorAll('.choice-btn[data-resultado]');
   const elLabelNivel3 = document.getElementById('label-nivel3');
+  const elLabelNivel4 = document.getElementById('label-nivel4');
 
   const elInputMandadoId = document.getElementById('input-mandado-id');
   const elNaturezaBtns = document.querySelectorAll('.segmented-btn[data-natureza]');
@@ -435,6 +436,8 @@
   const elPdfPopover = document.getElementById('pdf-popover');
   const elBtnPdfDownload = document.getElementById('btn-pdf-download');
   const elBtnPdfEmail = document.getElementById('btn-pdf-email');
+  const elBtnWordDownload = document.getElementById('btn-word-download');
+  const elBtnWordEmail = document.getElementById('btn-word-email');
 
   // Modal Configurações
   const elModal = document.getElementById('settings-modal');
@@ -518,9 +521,17 @@
       elLabelNivel3.textContent = '2. Motivo Administrativo';
     } else if (state.atoCategoria === 'penhora' && state.penhoraCat === 'geral_negativa') {
       elLabelNivel3.textContent = '2. Motivo da Negativa';
+    } else if (state.atoCategoria === 'penhora' && state.penhoraCat === 'moveis') {
+      elLabelNivel3.textContent = '2. Modalidade de Cumprimento';
     } else {
       elLabelNivel3.textContent =
         state.resultado === 'negativo' ? '3. Motivo da Negativa' : '3. Modalidade de Cumprimento';
+    }
+
+    if (elLabelNivel4) {
+      elLabelNivel4.textContent = hideResultado
+        ? '3. Identificação do Mandado'
+        : '4. Identificação do Mandado';
     }
 
     populateFilteredModelos();
@@ -1400,6 +1411,90 @@
   }
 
   /* ========================================================================
+     EXPORTAR WORD (.doc compatível com MS Word / LibreOffice / Google Docs)
+     ======================================================================== */
+  function gerarDocumentoWord() {
+    const htmlBody = (elDocEditor.innerHTML || '').trim().replace(/\.{2,}/g, '.');
+    const plainText = (elDocEditor.innerText || '').trim().replace(/\.{2,}/g, '.');
+    if (!plainText) {
+      alert('Gere ou escreva o documento antes de exportar o Word.');
+      return null;
+    }
+
+    const docHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page { size: A4; margin: 2.5cm; }
+    body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000000; }
+    p { margin: 0 0 12pt 0; text-align: justify; }
+    p.doc-title { text-align: center; font-weight: bold; font-size: 13pt; margin-bottom: 16pt; }
+  </style>
+</head>
+<body>${htmlBody}</body>
+</html>`;
+
+    const wordBlob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+    const rawId = (state.mandadoId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    const fileName = rawId ? `Certidao_Mandado_${rawId}.doc` : 'Certidao_Mandado.doc';
+
+    return { wordBlob, fileName, plainText, rawId };
+  }
+
+  function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function handleDownloadWord() {
+    closePdfPopover();
+    const res = gerarDocumentoWord();
+    if (!res) return;
+    downloadBlob(res.wordBlob, res.fileName);
+  }
+
+  async function handleSendWordByEmail() {
+    closePdfPopover();
+    const res = gerarDocumentoWord();
+    if (!res) return;
+
+    const subject = res.rawId
+      ? `Certidão - Mandado ${res.rawId}`
+      : 'Certidão - Mandado';
+
+    try {
+      const file = new File([res.wordBlob], res.fileName, { type: 'application/msword' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: subject,
+          text: res.plainText,
+          files: [file]
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+
+    // Fallback para computador: baixa o Word e abre Gmail Web com assunto e texto preenchidos
+    downloadBlob(res.wordBlob, res.fileName);
+    const gmailUrl =
+      'https://mail.google.com/mail/?view=cm&fs=1' +
+      '&su=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(res.plainText);
+    window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  /* ========================================================================
      EVENTOS
      ======================================================================== */
   function bindEvents() {
@@ -1578,6 +1673,14 @@
 
     if (elBtnPdfEmail) {
       elBtnPdfEmail.addEventListener('click', handleSendPdfByEmail);
+    }
+
+    if (elBtnWordDownload) {
+      elBtnWordDownload.addEventListener('click', handleDownloadWord);
+    }
+
+    if (elBtnWordEmail) {
+      elBtnWordEmail.addEventListener('click', handleSendWordByEmail);
     }
 
     // Modal Configurações

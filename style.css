@@ -1186,6 +1186,12 @@ textarea {
   color: var(--text-primary);
 }
 
+.pdf-popover-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
 /* ==========================================================================
    PREVIEW PANEL (RIGHT COLUMN)
    ========================================================================== */

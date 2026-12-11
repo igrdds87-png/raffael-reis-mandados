@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=4.5" />
+  <link rel="stylesheet" href="./style.css?v=4.7" />
 </head>
 <body>
 
@@ -239,7 +239,7 @@
 
             <!-- NÍVEL 4 — DADOS DE IDENTIFICAÇÃO DO MANDADO -->
             <div class="funnel-block funnel-block--last">
-              <div class="funnel-label">4. Identificação do Mandado</div>
+              <div id="label-nivel4" class="funnel-label">4. Identificação do Mandado</div>
 
               <div class="field-group">
                 <label for="input-mandado-id" class="field-label">ID do Mandado</label>
@@ -323,16 +323,23 @@
             <button id="btn-clear-editor" type="button" class="btn btn-ghost">Limpar texto</button>
             <div class="preview-footer-actions">
               <div class="pdf-dropdown-wrap">
-                <div id="pdf-popover" class="pdf-popover is-hidden" role="menu" aria-label="Opções de exportação PDF">
+                <div id="pdf-popover" class="pdf-popover is-hidden" role="menu" aria-label="Opções de exportação">
                   <button id="btn-pdf-download" type="button" class="pdf-popover-item" role="menuitem">
                     Baixar PDF
                   </button>
                   <button id="btn-pdf-email" type="button" class="pdf-popover-item" role="menuitem">
                     Enviar PDF por E-mail
                   </button>
+                  <div class="pdf-popover-sep" role="separator"></div>
+                  <button id="btn-word-download" type="button" class="pdf-popover-item" role="menuitem">
+                    Baixar Word (.doc)
+                  </button>
+                  <button id="btn-word-email" type="button" class="pdf-popover-item" role="menuitem">
+                    Enviar Word por E-mail
+                  </button>
                 </div>
                 <button id="btn-export-pdf" type="button" class="btn btn-pdf" aria-haspopup="true" aria-expanded="false">
-                  Exportar PDF
+                  Exportar
                 </button>
               </div>
               <button id="btn-copy-pje" type="button" class="btn btn-primary btn-copy">
@@ -419,6 +426,6 @@
   <script src="./modelos/diligencia.js?v=4.5"></script>
   <script src="./modelos/devolucao_adm.js?v=4.5"></script>
   <script src="./js/manual_prompt.js?v=4.5"></script>
-  <script src="./js/app.js?v=4.5"></script>
+  <script src="./js/app.js?v=4.7"></script>
 </body>
 </html>
