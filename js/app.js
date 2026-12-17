@@ -1250,17 +1250,97 @@
   /* ========================================================================
      CÓPIA DUPLA PARA O PJE (text/html com <strong> + text/plain)
      ======================================================================== */
+  function detectBlockAlign(el, defaultAlign) {
+    if (el && el.nodeType === 1) {
+      const attrAlign = (el.getAttribute && el.getAttribute('align')) || '';
+      const inlineAlign = (el.style && el.style.textAlign) || '';
+      const computed = inlineAlign || attrAlign || (global.getComputedStyle ? global.getComputedStyle(el).textAlign : '');
+      const a = String(computed || '').toLowerCase();
+      if (a === 'center') return 'center';
+      if (a === 'right' || a === 'end') return 'right';
+      if (a === 'justify') return 'justify';
+      if (a === 'left' || a === 'start') return 'left';
+    }
+    return defaultAlign || 'justify';
+  }
+
+  function serializeInlineForWordHtml(node) {
+    if (node.nodeType === 3) {
+      return utils.escapeHtml((node.nodeValue || '').replace(/\.{2,}/g, '.'));
+    }
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'BR') return '<br>';
+
+    let inner = '';
+    node.childNodes.forEach((child) => {
+      inner += serializeInlineForWordHtml(child);
+    });
+
+    const style = node.style || {};
+    const textDec = String(style.textDecoration || style.textDecorationLine || '').toLowerCase();
+    const isUnderline = tag === 'U' || textDec.includes('underline');
+    const isBold = tag === 'B' || tag === 'STRONG' || String(style.fontWeight || '') === 'bold' || Number(style.fontWeight) >= 600;
+    const isItalic = tag === 'I' || tag === 'EM' || String(style.fontStyle || '').toLowerCase() === 'italic';
+
+    let out = inner;
+    if (isUnderline) out = `<u style="text-decoration: underline;">${out}</u>`;
+    if (isItalic) out = `<em>${out}</em>`;
+    if (isBold) out = `<strong>${out}</strong>`;
+    return out;
+  }
+
+  function buildWordCompatibleHtml(rootEl) {
+    const children = Array.from(rootEl.childNodes);
+    const hasBlock = children.some((n) => n.nodeType === 1 && (n.tagName === 'P' || n.tagName === 'DIV'));
+    const parts = [];
+
+    if (hasBlock) {
+      children.forEach((node) => {
+        if (node.nodeType === 1 && (node.tagName === 'P' || node.tagName === 'DIV')) {
+          const isTitle = node.classList && node.classList.contains('doc-title');
+          const isSig = node.classList && node.classList.contains('doc-signature');
+          const align = detectBlockAlign(node, isTitle || isSig ? 'center' : 'justify');
+          const inner = serializeInlineForWordHtml(node).trim();
+          if (!inner) return;
+          const fontSize = isTitle ? '13pt' : '12pt';
+          const weight = isTitle ? ' font-weight: bold;' : '';
+          parts.push(
+            `<p align="${align}" style="font-family: 'Times New Roman', serif; font-size: ${fontSize}; line-height: 1.5; color: #000000; text-align: ${align}; margin: 0 0 12pt 0;${weight}">${inner}</p>`
+          );
+        } else if (node.nodeType === 3 && (node.nodeValue || '').trim()) {
+          const txt = utils.escapeHtml(node.nodeValue.trim().replace(/\.{2,}/g, '.'));
+          parts.push(
+            `<p align="justify" style="font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000000; text-align: justify; margin: 0 0 12pt 0;">${txt}</p>`
+          );
+        }
+      });
+    } else {
+      const plain = (rootEl.innerText || '').trim().replace(/\.{2,}/g, '.');
+      plain.split(/\n+/).map((p) => p.trim()).filter(Boolean).forEach((p, idx) => {
+        const isTitle = idx === 0 && p === p.toUpperCase() && p.length <= 60;
+        const align = isTitle ? 'center' : 'justify';
+        const fontSize = isTitle ? '13pt' : '12pt';
+        const weight = isTitle ? ' font-weight: bold;' : '';
+        parts.push(
+          `<p align="${align}" style="font-family: 'Times New Roman', serif; font-size: ${fontSize}; line-height: 1.5; color: #000000; text-align: ${align}; margin: 0 0 12pt 0;${weight}">${utils.escapeHtml(p)}</p>`
+        );
+      });
+    }
+
+    return parts.join('\n');
+  }
+
   async function copyForPJe() {
-    const htmlContent = elDocEditor.innerHTML.trim().replace(/\.{2,}/g, '.');
     const plainContent = (elDocEditor.innerText || '').trim().replace(/\.{2,}/g, '.');
     if (!plainContent) return;
 
-    const wrappedHtml = `<div style="font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000000;">${htmlContent}</div>`;
+    const wordHtml = buildWordCompatibleHtml(elDocEditor);
 
     try {
       if (navigator.clipboard && window.ClipboardItem) {
         const item = new ClipboardItem({
-          'text/html': new Blob([wrappedHtml], { type: 'text/html' }),
+          'text/html': new Blob([wordHtml], { type: 'text/html' }),
           'text/plain': new Blob([plainContent], { type: 'text/plain' })
         });
         await navigator.clipboard.write([item]);
@@ -1590,13 +1670,25 @@
     node.childNodes.forEach((child) => {
       inner += nodeToRtf(child);
     });
-    if (tag === 'STRONG' || tag === 'B') {
-      return `{\\b ${inner}}`;
-    }
-    if (tag === 'EM' || tag === 'I') {
-      return `{\\i ${inner}}`;
-    }
-    return inner;
+
+    const style = node.style || {};
+    const textDec = String(style.textDecoration || style.textDecorationLine || '').toLowerCase();
+    const isUnderline = tag === 'U' || textDec.includes('underline');
+    const isBold = tag === 'STRONG' || tag === 'B' || String(style.fontWeight || '') === 'bold' || Number(style.fontWeight) >= 600;
+    const isItalic = tag === 'EM' || tag === 'I' || String(style.fontStyle || '').toLowerCase() === 'italic';
+
+    let out = inner;
+    if (isUnderline) out = `{\\ul ${out}}`;
+    if (isItalic) out = `{\\i ${out}}`;
+    if (isBold) out = `{\\b ${out}}`;
+    return out;
+  }
+
+  function alignToRtfCmd(align) {
+    if (align === 'center') return '\\qc';
+    if (align === 'right') return '\\qr';
+    if (align === 'left') return '\\ql';
+    return '\\qj';
   }
 
   function gerarDocumentoWord() {
@@ -1617,12 +1709,16 @@
         if (node.nodeType === 1 && (node.tagName === 'P' || node.tagName === 'DIV')) {
           const content = nodeToRtf(node).trim().replace(/\.{2,}/g, '.');
           if (!content) return;
-          if (node.classList && node.classList.contains('doc-title')) {
-            rtfParagraphs.push(`\\pard\\qc\\sa240\\sl360\\slmult1{\\b\\fs26 ${content}}\\par`);
-          } else if (node.classList && node.classList.contains('doc-signature')) {
-            rtfParagraphs.push(`\\pard\\qc\\sb240\\sa120\\sl360\\slmult1\\fs24 ${content}\\par`);
+          const isTitle = node.classList && node.classList.contains('doc-title');
+          const isSig = node.classList && node.classList.contains('doc-signature');
+          const align = detectBlockAlign(node, isTitle || isSig ? 'center' : 'justify');
+          const rtfAlign = alignToRtfCmd(align);
+          if (isTitle) {
+            rtfParagraphs.push(`\\pard${rtfAlign}\\sa240\\sl360\\slmult1{\\b\\fs26 ${content}}\\par`);
+          } else if (isSig) {
+            rtfParagraphs.push(`\\pard${rtfAlign}\\sb240\\sa120\\sl360\\slmult1\\fs24 ${content}\\par`);
           } else {
-            rtfParagraphs.push(`\\pard\\qj\\sa180\\sl360\\slmult1\\fs24 ${content}\\par`);
+            rtfParagraphs.push(`\\pard${rtfAlign}\\sa180\\sl360\\slmult1\\fs24 ${content}\\par`);
           }
         }
       });
