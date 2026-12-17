@@ -429,7 +429,8 @@
   const elDocBadge = document.getElementById('doc-type-badge');
   const elAuditBanner = document.getElementById('audit-banner');
   const elAuditList = document.getElementById('audit-list');
-  const elDocEditor = document.getElementById('doc-editor');
+  const elDocEditor = document.getElementById('docPreview');
+  const elToolbarBtns = document.querySelectorAll('#editor-toolbar .toolbar-btn[data-cmd]');
   const elBtnClearEditor = document.getElementById('btn-clear-editor');
   const elBtnCopyPje = document.getElementById('btn-copy-pje');
   const elBtnExportPdf = document.getElementById('btn-export-pdf');
@@ -1325,42 +1326,189 @@
     const maxW = pageW - margin * 2;
     const lineHeight = 6.35; // ~1.5x para 12pt
 
-    const paragraphs = plainText
-      .split(/\n+/)
-      .map((p) => p.trim())
-      .filter(Boolean);
+    function getFontStyle(bold, italic) {
+      if (bold && italic) return 'bolditalic';
+      if (bold) return 'bold';
+      if (italic) return 'italic';
+      return 'normal';
+    }
+
+    function collectRuns(node, style, runs) {
+      if (node.nodeType === 3) {
+        const text = (node.nodeValue || '').replace(/\.{2,}/g, '.');
+        if (text) {
+          runs.push({ text, bold: style.bold, italic: style.italic, underline: style.underline });
+        }
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName.toUpperCase();
+      if (tag === 'BR') {
+        runs.push({ text: '\n', bold: style.bold, italic: style.italic, underline: style.underline });
+        return;
+      }
+      const nextStyle = {
+        bold: style.bold || tag === 'B' || tag === 'STRONG',
+        italic: style.italic || tag === 'I' || tag === 'EM',
+        underline: style.underline || tag === 'U'
+      };
+      node.childNodes.forEach((child) => collectRuns(child, nextStyle, runs));
+    }
+
+    function detectAlign(el, isTitle) {
+      if (el && el.nodeType === 1) {
+        const inlineAlign = (el.style && el.style.textAlign) || '';
+        const computed = inlineAlign || (global.getComputedStyle ? global.getComputedStyle(el).textAlign : '');
+        const a = String(computed || '').toLowerCase();
+        if (a === 'center') return 'center';
+        if (a === 'right' || a === 'end') return 'right';
+        if (a === 'justify') return 'justify';
+        if (a === 'left' || a === 'start') return 'left';
+      }
+      return isTitle ? 'center' : 'justify';
+    }
+
+    // Extrair blocos (tags <p> / <div> ou fallback por texto)
+    const blocks = [];
+    const childNodes = Array.from(elDocEditor.childNodes);
+    const hasBlock = childNodes.some((n) => n.nodeType === 1 && (n.tagName === 'P' || n.tagName === 'DIV'));
+
+    if (hasBlock) {
+      childNodes.forEach((node, idx) => {
+        if (node.nodeType === 1 && (node.tagName === 'P' || node.tagName === 'DIV')) {
+          const isTitle = (node.classList && node.classList.contains('doc-title')) ||
+            (idx === 0 && (node.innerText || '').trim() === (node.innerText || '').trim().toUpperCase() && (node.innerText || '').trim().length <= 60);
+          const runs = [];
+          collectRuns(node, { bold: isTitle, italic: false, underline: false }, runs);
+          if (runs.some((r) => r.text.trim())) {
+            blocks.push({ runs, align: detectAlign(node, isTitle), fontSize: isTitle ? 13 : 12, spaceAfter: isTitle ? 4 : 3.5 });
+          }
+        } else if (node.nodeType === 3 && (node.nodeValue || '').trim()) {
+          blocks.push({
+            runs: [{ text: node.nodeValue.trim().replace(/\.{2,}/g, '.'), bold: false, italic: false, underline: false }],
+            align: 'justify',
+            fontSize: 12,
+            spaceAfter: 3.5
+          });
+        }
+      });
+    } else {
+      plainText.split(/\n+/).map((p) => p.trim()).filter(Boolean).forEach((p, idx) => {
+        const isTitle = idx === 0 && p === p.toUpperCase() && p.length <= 60;
+        blocks.push({
+          runs: [{ text: p, bold: isTitle, italic: false, underline: false }],
+          align: isTitle ? 'center' : 'justify',
+          fontSize: isTitle ? 13 : 12,
+          spaceAfter: isTitle ? 4 : 3.5
+        });
+      });
+    }
 
     let y = margin;
 
-    paragraphs.forEach((para, idx) => {
-      const isTitle = idx === 0 && para === para.toUpperCase() && para.length <= 60;
-      if (isTitle) {
-        doc.setFont('times', 'bold');
-        doc.setFontSize(13);
-        const lines = doc.splitTextToSize(para, maxW);
-        lines.forEach((line) => {
-          if (y + lineHeight > pageH - margin) {
-            doc.addPage();
-            y = margin;
-          }
-          doc.text(line, pageW / 2, y, { align: 'center' });
-          y += lineHeight;
+    blocks.forEach((block) => {
+      doc.setFontSize(block.fontSize);
+
+      // Tokenizar runs em palavras/espaços preservando estilo
+      const tokens = [];
+      block.runs.forEach((r) => {
+        if (r.text === '\n') {
+          tokens.push({ isBreak: true });
+          return;
+        }
+        const parts = r.text.split(/(\s+)/);
+        parts.forEach((part) => {
+          if (!part) return;
+          tokens.push({
+            text: part,
+            isSpace: /^\s+$/.test(part),
+            bold: r.bold,
+            italic: r.italic,
+            underline: r.underline
+          });
         });
-        y += 4;
-      } else {
-        doc.setFont('times', 'normal');
-        doc.setFontSize(12);
-        const lines = doc.splitTextToSize(para, maxW);
-        lines.forEach((line) => {
-          if (y + lineHeight > pageH - margin) {
-            doc.addPage();
-            y = margin;
+      });
+
+      // Quebrar em linhas respeitando maxW
+      const lines = [];
+      let currentLine = [];
+      let currentWidth = 0;
+
+      tokens.forEach((tok) => {
+        if (tok.isBreak) {
+          lines.push({ tokens: currentLine, width: currentWidth, hardBreak: true });
+          currentLine = [];
+          currentWidth = 0;
+          return;
+        }
+        if (tok.isSpace && currentLine.length === 0) return;
+
+        doc.setFont('times', getFontStyle(tok.bold, tok.italic));
+        const w = doc.getTextWidth(tok.text);
+
+        if (currentLine.length > 0 && !tok.isSpace && currentWidth + w > maxW) {
+          // Remove espaço à direita da linha atual
+          while (currentLine.length && currentLine[currentLine.length - 1].isSpace) {
+            const popped = currentLine.pop();
+            currentWidth -= popped.width;
           }
-          doc.text(line, margin, y);
-          y += lineHeight;
-        });
-        y += 3.5;
+          lines.push({ tokens: currentLine, width: currentWidth, hardBreak: false });
+          currentLine = [];
+          currentWidth = 0;
+        }
+
+        currentLine.push(Object.assign({}, tok, { width: w }));
+        currentWidth += w;
+      });
+
+      if (currentLine.length > 0) {
+        while (currentLine.length && currentLine[currentLine.length - 1].isSpace) {
+          const popped = currentLine.pop();
+          currentWidth -= popped.width;
+        }
+        if (currentLine.length > 0) {
+          lines.push({ tokens: currentLine, width: currentWidth, hardBreak: true });
+        }
       }
+
+      // Renderizar cada linha com alinhamento e sublinhado
+      lines.forEach((lineObj, lineIdx) => {
+        if (y + lineHeight > pageH - margin) {
+          doc.addPage();
+          y = margin;
+        }
+
+        const isLastLine = lineIdx === lines.length - 1 || lineObj.hardBreak;
+        let x = margin;
+        let extraSpace = 0;
+
+        if (block.align === 'center') {
+          x = margin + Math.max(0, (maxW - lineObj.width) / 2);
+        } else if (block.align === 'right') {
+          x = margin + Math.max(0, maxW - lineObj.width);
+        } else if (block.align === 'justify' && !isLastLine) {
+          const spaceCount = lineObj.tokens.filter((t) => t.isSpace).length;
+          if (spaceCount > 0 && lineObj.width < maxW) {
+            extraSpace = (maxW - lineObj.width) / spaceCount;
+          }
+        }
+
+        lineObj.tokens.forEach((t) => {
+          doc.setFont('times', getFontStyle(t.bold, t.italic));
+          if (!t.isSpace) {
+            doc.text(t.text, x, y);
+            if (t.underline) {
+              doc.setLineWidth(0.2);
+              doc.line(x, y + 0.8, x + t.width, y + 0.8);
+            }
+          }
+          x += t.width + (t.isSpace ? extraSpace : 0);
+        });
+
+        y += lineHeight;
+      });
+
+      y += block.spaceAfter;
     });
 
     const rawId = (state.mandadoId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1689,6 +1837,41 @@
       state.editorHtml = elDocEditor.innerHTML;
       saveDraftState();
     });
+
+    // Barra de ferramentas do editor (B, I, U + alinhamentos)
+    function updateToolbarActiveStates() {
+      if (!elToolbarBtns.length) return;
+      const sel = window.getSelection();
+      const insideEditor = sel && sel.anchorNode && elDocEditor.contains(sel.anchorNode);
+      elToolbarBtns.forEach((btn) => {
+        const cmd = btn.dataset.cmd;
+        let active = false;
+        if (insideEditor) {
+          try {
+            active = document.queryCommandState(cmd);
+          } catch (_) {}
+        }
+        btn.classList.toggle('is-active', Boolean(active));
+      });
+    }
+
+    elToolbarBtns.forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const cmd = btn.dataset.cmd;
+        elDocEditor.focus();
+        try {
+          document.execCommand(cmd, false, null);
+        } catch (_) {}
+        state.editorHtml = elDocEditor.innerHTML;
+        saveDraftState();
+        updateToolbarActiveStates();
+      });
+    });
+
+    elDocEditor.addEventListener('keyup', updateToolbarActiveStates);
+    elDocEditor.addEventListener('mouseup', updateToolbarActiveStates);
+    document.addEventListener('selectionchange', updateToolbarActiveStates);
 
     // Ações do rodapé do formulário
     elBtnGenerate.addEventListener('click', () => {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=4.7" />
+  <link rel="stylesheet" href="./style.css?v=5.0" />
 </head>
 <body>
 
@@ -308,14 +308,42 @@
             <ul id="audit-list" class="audit-list"></ul>
           </div>
 
+          <!-- Barra de Ferramentas Minimalista do Editor -->
+          <div id="editor-toolbar" class="editor-toolbar" role="toolbar" aria-label="Formatação do documento">
+            <button type="button" class="toolbar-btn" data-cmd="bold" title="Negrito (Ctrl+B)" aria-label="Negrito">
+              <strong>B</strong>
+            </button>
+            <button type="button" class="toolbar-btn" data-cmd="italic" title="Itálico (Ctrl+I)" aria-label="Itálico">
+              <em>I</em>
+            </button>
+            <button type="button" class="toolbar-btn" data-cmd="underline" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado">
+              <span style="text-decoration: underline;">U</span>
+            </button>
+
+            <span class="toolbar-sep" aria-hidden="true"></span>
+
+            <button type="button" class="toolbar-btn" data-cmd="justifyLeft" title="Alinhar à esquerda" aria-label="Alinhar à esquerda">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-cmd="justifyCenter" title="Centralizar" aria-label="Centralizar">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-cmd="justifyRight" title="Alinhar à direita" aria-label="Alinhar à direita">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-cmd="justifyFull" title="Justificar" aria-label="Justificar">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+          </div>
+
           <div class="panel-body preview-body">
             <div
-              id="doc-editor"
+              id="docPreview"
               class="doc-editor"
               contenteditable="true"
               spellcheck="true"
               aria-label="Editor da Certidão ou Auto"
-              data-placeholder="Preencha os dados ao lado e clique em Gerar Certidão para visualizar e editar o texto oficial..."
+              data-placeholder="Preencha os dados ao lado e clique em Gerar Documento para visualizar e editar o texto oficial..."
             ></div>
           </div>
 
@@ -426,6 +454,6 @@
   <script src="./modelos/diligencia.js?v=4.5"></script>
   <script src="./modelos/devolucao_adm.js?v=4.5"></script>
   <script src="./js/manual_prompt.js?v=4.5"></script>
-  <script src="./js/app.js?v=4.8"></script>
+  <script src="./js/app.js?v=5.0"></script>
 </body>
 </html>
