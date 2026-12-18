@@ -60,10 +60,7 @@
 
     const blocks = [];
 
-    // 1) Título centralizado em negrito
-    blocks.push({ type: 'title', text: `**${modelo.docTitle || 'CERTIDÃO'}**` });
-
-    // 2) Corpo oficial vindo do módulo (remove pontos finais duplicados)
+    // 1) Corpo oficial vindo do módulo (remove pontos finais duplicados)
     const bodyParagraphs = modelo.buildBody(ctx) || [];
     bodyParagraphs.forEach((p) => {
       if (p && p.trim()) {
